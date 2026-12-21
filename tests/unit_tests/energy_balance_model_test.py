@@ -103,3 +103,24 @@ def test_ebm_run():
     # because the scipy linalg routines seem to change with each version, and if they
     # are out by less than one microkelvin I am sure we can accept this.
     np.testing.assert_allclose(EBM_CAMS_STOCHASTIC.temperature, temperature, atol=1e-6)
+
+
+def test_ebm_timestep_invariance():
+    # the same forcing should give the same temperatures at the same times,
+    # whatever the timestep
+    temperature = {}
+    for timestep in (1, 0.5, 0.25):
+        n_timesteps = int(10 / timestep) + 1
+        ebm = EnergyBalanceModel(
+            ocean_heat_capacity=[2.632438882, 9.262194928, 52.92769715],
+            ocean_heat_transfer=[1.876253552, 5.15359085, 0.643546006],
+            deep_ocean_efficacy=1.285458434,
+            gamma_autocorrelation=2,
+            timestep=timestep,
+            n_timesteps=n_timesteps,
+        )
+        ebm.add_forcing(np.ones(n_timesteps) * 4, timestep)
+        ebm.run()
+        temperature[timestep] = ebm.temperature[:: int(1 / timestep)]
+    np.testing.assert_allclose(temperature[0.5], temperature[1])
+    np.testing.assert_allclose(temperature[0.25], temperature[1])

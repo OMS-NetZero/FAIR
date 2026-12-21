@@ -220,16 +220,12 @@ def test__check_properties_raise_if_nan():
 
 
 def test_run_runtime_warning():
-    # need to run stochastic (to trigger the problem in the first place) and at a
-    # big enough time step to trigger the warning but not too big, else the matrix
-    # really is wrong. Doesn't seem the most robust test to future scipy whims.
+    # a stochastic run at a long time step used to give a covariance matrix that
+    # was not positive semi-definite. It should now run without warnings.
     ftest = minimal_fair_run(stochastic_run=True, timestep=27)
-    # I want a warning (Idlewild; 2005)
-    with pytest.warns(RuntimeWarning):
-        ftest.run(suppress_warnings=False)
-    # I don't want a warning
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        ftest.run(suppress_warnings=False)
         ftest.run(suppress_warnings=True)
         ftest.run()
 
