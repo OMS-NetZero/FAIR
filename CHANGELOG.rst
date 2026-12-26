@@ -1,6 +1,10 @@
 Changelog
 =========
 
+v2.2.6
+------
+(`#XX <https://github.com/OMS-NetZero/FAIR/pull/XX>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
+
 v2.2.5
 ------
 (`#190 <https://github.com/OMS-NetZero/FAIR/pull/190>`_) Add a lower bound to the logarthmic factor for partial methane lifetime adjustment to prevent crashes
