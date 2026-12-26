@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+>>>>>>> 3fa3597 (Correct the molecular weight of HFC-23)
+
 (`#197 <https://github.com/OMS-NetZero/FAIR/pull/197>`_) Added an option to `fill_from_rcmip` to correct the units of biomass burning NOx emissions in the historical and CMIP6 SSP scenarios (`#122 <https://github.com/OMS-NetZero/FAIR/issues/122>`_)
 
 (`#195 <https://github.com/OMS-NetZero/FAIR/pull/195>`_) Fixed a loss of precision in the gas cycle for very long-lived gas boxes, which affected differences between scenarios such as small pulse experiments (`#193 <https://github.com/OMS-NetZero/FAIR/issues/193>`_)
