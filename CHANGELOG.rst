@@ -3,7 +3,7 @@ Changelog
 
 v2.2.6
 ------
-(`#XX <https://github.com/OMS-NetZero/FAIR/pull/XX>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
+(`#201 <https://github.com/OMS-NetZero/FAIR/pull/201>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
 
 v2.2.5
 ------
