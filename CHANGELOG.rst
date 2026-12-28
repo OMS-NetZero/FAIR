@@ -1,6 +1,10 @@
 Changelog
 =========
 
+Unreleased
+----------
+(`#200 <https://github.com/OMS-NetZero/FAIR/pull/200>`_) Fixed the energy balance model so that results no longer depend on the timestep (`#199 <https://github.com/OMS-NetZero/FAIR/issues/199>`_)
+
 v2.2.5
 ------
 (`#190 <https://github.com/OMS-NetZero/FAIR/pull/190>`_) Add a lower bound to the logarthmic factor for partial methane lifetime adjustment to prevent crashes
