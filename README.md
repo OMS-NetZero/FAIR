@@ -14,7 +14,7 @@ forcing scenarios.
 
 ## Requirements
 
--   python 3.11, 3.12, 3.13, 3.14, or 3.15. Older versions may work.
+-   python 3.11, 3.12, 3.13, 3.14, or 3.15.
 
 ## Installation
 

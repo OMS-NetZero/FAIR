@@ -1,7 +1,7 @@
 Installation
 ============
 
-`fair` requires `python` 3.8-3.12.
+`fair` requires `python` 3.11 or later.
 
 From anaconda (recommended)
 ---------------------------
