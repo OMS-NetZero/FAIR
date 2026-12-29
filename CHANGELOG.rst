@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+(`#196 <https://github.com/OMS-NetZero/FAIR/pull/196>`_) Warn when `forcing_scale` is set for a forcing-driven species, where it has no effect (`#126 <https://github.com/OMS-NetZero/FAIR/issues/126>`_)
+
 (`#201 <https://github.com/OMS-NetZero/FAIR/pull/201>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
 
 (`#197 <https://github.com/OMS-NetZero/FAIR/pull/197>`_) Added an option to `fill_from_rcmip` to correct the units of biomass burning NOx emissions in the historical and CMIP6 SSP scenarios (`#122 <https://github.com/OMS-NetZero/FAIR/issues/122>`_)
