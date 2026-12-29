@@ -269,9 +269,9 @@ def fill_from_rcmip(self, nox_correction=False):
     species_to_rcmip["CO2 AFOLU"] = "CO2|MAGICC AFOLU"
     species_to_rcmip["NOx aviation"] = "NOx|MAGICC Fossil and Industrial|Aircraft"
     species_to_rcmip["Aerosol-radiation interactions"] = (
-        "Aerosols-radiation interactions"
+        "Aerosols-radiation Interactions"
     )
-    species_to_rcmip["Aerosol-cloud interactions"] = "Aerosols-radiation interactions"
+    species_to_rcmip["Aerosol-cloud interactions"] = "Aerosols-cloud Interactions"
     species_to_rcmip["Contrails"] = "Contrails and Contrail-induced Cirrus"
     species_to_rcmip["Light absorbing particles on snow and ice"] = "BC on Snow"
     species_to_rcmip["Stratospheric water vapour"] = "CH4 Oxidation Stratospheric H2O"

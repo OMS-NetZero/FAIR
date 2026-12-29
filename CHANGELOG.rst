@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+(`#203 <https://github.com/OMS-NetZero/FAIR/pull/203>`_) Fixed the names of the aerosol-radiation and aerosol-cloud interactions in ``fill_from_rcmip``, so that their forcing can be filled in from RCMIP
+
 (`#196 <https://github.com/OMS-NetZero/FAIR/pull/196>`_) Warn when `forcing_scale` is set for a forcing-driven species, where it has no effect (`#126 <https://github.com/OMS-NetZero/FAIR/issues/126>`_)
 
 (`#201 <https://github.com/OMS-NetZero/FAIR/pull/201>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
