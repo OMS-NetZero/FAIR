@@ -223,6 +223,31 @@ def test_from_rcmip():
     ftest.fill_from_rcmip()
 
 
+def test_fill_from_rcmip_aerosol_forcing():
+    fair_obj = FAIR()
+    species = ["Aerosol-radiation interactions", "Aerosol-cloud interactions"]
+    species, properties = read_properties(species=species)
+    for specie in species:
+        properties[specie]["input_mode"] = "forcing"
+    fair_obj.define_species(species, properties)
+    fair_obj.define_time(1750, 1753, 1)
+    fair_obj.define_scenarios(["ssp245"])
+    fair_obj.define_configs(["UKESM1-0-LL"])
+    fair_obj.allocate()
+    fair_obj.fill_from_rcmip()
+    # means of the RCMIP values for 1750 and 1751, and for 1751 and 1752
+    expected = {
+        "Aerosol-radiation interactions": [0.000155301061, 0.000405054143],
+        "Aerosol-cloud interactions": [0.000262887305, 0.000618981686],
+    }
+    for specie in species:
+        np.testing.assert_allclose(
+            fair_obj.forcing.sel(specie=specie, timebounds=[1751, 1752]).squeeze(),
+            expected[specie],
+            rtol=1e-6,
+        )
+
+
 def test_fill_from_rcmip_missing_concentration_data():
     ftest = minimal_ghg_run()
     ftest.scenarios = ["ADVANCE"]
