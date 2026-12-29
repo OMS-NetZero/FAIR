@@ -2,9 +2,9 @@ name: Continuous integration
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "v2.3.0" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "master", "v2.3.0" ]
   schedule:
     - cron:  '0 2 * * *'
 
