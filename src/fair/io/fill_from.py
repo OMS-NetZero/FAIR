@@ -180,6 +180,20 @@ def fill_from_pandas(self, mode, df):
         can be "emissions", "concentration" or "forcing"
     df : pd.DataFrame
         data for the infilling
+
+    Notes
+    -----
+    NaN values between two valid values in the input data are filled by linear
+    interpolation. Times before the first or after the last valid value are filled
+    with NaN.
+
+    Raises
+    ------
+    DuplicateScenarioError
+        if there is more than one row for a scenario and variable.
+    MissingDataError
+        if there is no row, or fewer than two valid values, for a scenario and
+        variable.
     """
     mode_time = {
         "emissions": self.timepoints,
@@ -208,12 +222,26 @@ def fill_from_pandas(self, mode, df):
                         f"Input data for {mode} contains duplicate "
                         f"rows for variable='{specie}, scenario='{scenario}'."
                     )
+                if data_in.shape[0] == 0:
+                    raise MissingDataError(
+                        f"I can't find a value for scenario={scenario}, "
+                        f"variable={specie} in the {mode} input data."
+                    )
                 # now cast to 1D
-                data_in = data_in.squeeze()
+                data_in = data_in.squeeze(axis=0).astype(float)
+
+                # skip NaNs so that gaps in the input data are interpolated over
+                valid = ~np.isnan(data_in)
+                if valid.sum() < 2:
+                    raise MissingDataError(
+                        f"At least two values are needed for scenario={scenario}, "
+                        f"variable={specie} in the {mode} input data."
+                    )
 
                 # interpolate from the supplied file to our desired timepoints
-                mask_nan = ~np.isnan(data_in)
-                interpolator = interp1d(times_array[mask_nan], data_in[mask_nan], bounds_error=False, fill_value=0.)
+                interpolator = interp1d(
+                    times_array[valid], data_in[valid], bounds_error=False
+                )
                 data = interpolator(mode_time[mode])
 
                 # Parse and possibly convert unit in input to what FaIR wants

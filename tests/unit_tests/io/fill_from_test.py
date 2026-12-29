@@ -3,6 +3,7 @@
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from fair import FAIR
@@ -216,6 +217,43 @@ def test_fill_from_csv():
         concentration_file=os.path.join(TEST_DATA_PATH, "new-concentration-specie.csv"),
         forcing_file=os.path.join(TEST_DATA_PATH, "minimal-forcing.csv"),
     )
+
+
+def co2_dataframe(values):
+    data = {
+        "scenario": ["test"],
+        "region": ["World"],
+        "variable": ["CO2"],
+        "unit": ["Gt CO2/yr"],
+    }
+    for year, value in zip(np.arange(1750.5, 1753), values):
+        data[str(year)] = [value]
+    return pd.DataFrame(data)
+
+
+def test_fill_from_pandas_interpolates_over_nans():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, np.nan, 3]))
+    np.testing.assert_allclose(fair_obj.emissions.data.squeeze(), [1, 2, 3])
+
+
+def test_fill_from_pandas_does_not_extrapolate():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, 2, np.nan]))
+    np.testing.assert_allclose(fair_obj.emissions.data.squeeze(), [1, 2, np.nan])
+
+
+@pytest.mark.parametrize("values", [[np.nan] * 3, [np.nan, 2, np.nan]])
+def test_fill_from_pandas_too_few_values(values):
+    fair_obj = minimal_problem_def()
+    with pytest.raises(MissingDataError):
+        fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe(values))
+
+
+def test_fill_from_pandas_missing_row():
+    fair_obj = minimal_problem_def(species=["CH4"])
+    with pytest.raises(MissingDataError):
+        fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, 2, 3]))
 
 
 def test_from_rcmip():
