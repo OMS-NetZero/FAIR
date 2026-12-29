@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+(`#181 <https://github.com/OMS-NetZero/FAIR/issues/181>`_) `read_properties` now raises a `DuplicateSpecieError` naming the species when a properties file has more than one row for it
+
 (`#180 <https://github.com/OMS-NetZero/FAIR/pull/180>`_) `fill_from_pandas` and `fill_from_csv` now interpolate over missing values within the input data, and raise a `MissingDataError` if a required variable is absent or has only one value
 
 (`#203 <https://github.com/OMS-NetZero/FAIR/pull/203>`_) Fixed the names of the aerosol-radiation and aerosol-cloud interactions in ``fill_from_rcmip``, so that their forcing can be filled in from RCMIP
