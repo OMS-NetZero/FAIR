@@ -495,3 +495,44 @@ def test_run_temperature_prescribed():
     ftest = minimal_fair_run(temperature_prescribed=True)
     fill(ftest.temperature, 0)
     ftest.run()
+
+
+def test_forcing_scale_does_not_affect_erfari():
+    """Regression test for #168.
+
+    Scaling the direct forcing of an emitted species or greenhouse gas should not
+    scale its contribution to aerosol-radiation interactions.
+    """
+    ari = "Aerosol-radiation interactions"
+
+    def run(scale):
+        # prescribed temperature removes climate feedbacks on gas lifetimes
+        fair_obj = FAIR(temperature_prescribed=True, ghg_method="leach2021")
+        species, properties = read_properties(species=["CH4", "Sulfur", ari])
+        fair_obj.define_species(species, properties)
+        fair_obj.define_time(2000, 2005, 1)
+        fair_obj.define_scenarios(["test"])
+        fair_obj.define_configs(["test"])
+        fair_obj.allocate()
+        fair_obj.fill_species_configs()
+        for specie in ["CH4", "Sulfur"]:
+            fair_obj.species_configs["forcing_scale"].loc[dict(specie=specie)] = scale
+        fill(fair_obj.emissions, 500, specie="CH4")
+        fill(fair_obj.emissions, 100, specie="Sulfur")
+        fill(fair_obj.temperature, 0)
+        fill(fair_obj.forcing, 0)
+        fill(fair_obj.concentration, 729.2, specie="CH4")
+        fill(fair_obj.cumulative_emissions, 0)
+        fill(fair_obj.airborne_emissions, 0)
+        fair_obj.run(progress=False)
+        return fair_obj.forcing
+
+    unscaled = run(1)
+    scaled = run(1.5)
+
+    # the scaling does apply to the direct forcing of the greenhouse gas
+    np.testing.assert_allclose(
+        scaled.sel(specie="CH4"), 1.5 * unscaled.sel(specie="CH4")
+    )
+    assert np.all(unscaled.sel(specie=ari)[1:] != 0)
+    np.testing.assert_array_equal(scaled.sel(specie=ari), unscaled.sel(specie=ari))
