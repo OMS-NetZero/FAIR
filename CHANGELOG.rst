@@ -11,6 +11,8 @@ v2.3.0
 
 (`#195 <https://github.com/OMS-NetZero/FAIR/pull/195>`_) Fixed a loss of precision in the gas cycle for very long-lived gas boxes, which affected differences between scenarios such as small pulse experiments (`#193 <https://github.com/OMS-NetZero/FAIR/issues/193>`_)
 
+(`#202 <https://github.com/OMS-NetZero/FAIR/pull/202>`_) Update python versioning and licence
+
 (`#200 <https://github.com/OMS-NetZero/FAIR/pull/200>`_) Fixed the energy balance model so that results no longer depend on the timestep (`#199 <https://github.com/OMS-NetZero/FAIR/issues/199>`_)
 
 v2.2.5
