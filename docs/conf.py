@@ -36,7 +36,6 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', '**.ipynb_checkpoints']
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = 'sphinx_rtd_theme'
-html_static_path = ['_static']
 version = get_versions()["version"]
 release = version
 
@@ -52,3 +51,6 @@ numfig = True
 
 # readthedocs being a pain
 master_doc = 'index'
+
+# ignore 'py:class reference target not found' warning
+nitpick_ignore = [('py:class', 'pd.DataFrame')]

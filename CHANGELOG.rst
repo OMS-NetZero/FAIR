@@ -1,9 +1,29 @@
 Changelog
----------
+=========
+
+v2.3.0
+------
+(`#203 <https://github.com/OMS-NetZero/FAIR/pull/203>`_) Fixed the names of the aerosol-radiation and aerosol-cloud interactions in ``fill_from_rcmip``, so that their forcing can be filled in from RCMIP
+
+(`#196 <https://github.com/OMS-NetZero/FAIR/pull/196>`_) Warn when `forcing_scale` is set for a forcing-driven species, where it has no effect (`#126 <https://github.com/OMS-NetZero/FAIR/issues/126>`_)
+
+(`#201 <https://github.com/OMS-NetZero/FAIR/pull/201>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
+
+(`#197 <https://github.com/OMS-NetZero/FAIR/pull/197>`_) Added an option to `fill_from_rcmip` to correct the units of biomass burning NOx emissions in the historical and CMIP6 SSP scenarios (`#122 <https://github.com/OMS-NetZero/FAIR/issues/122>`_)
+
+(`#195 <https://github.com/OMS-NetZero/FAIR/pull/195>`_) Fixed a loss of precision in the gas cycle for very long-lived gas boxes, which affected differences between scenarios such as small pulse experiments (`#193 <https://github.com/OMS-NetZero/FAIR/issues/193>`_)
+
+(`#202 <https://github.com/OMS-NetZero/FAIR/pull/202>`_) Update python versioning and licence
+
+(`#200 <https://github.com/OMS-NetZero/FAIR/pull/200>`_) Fixed the energy balance model so that results no longer depend on the timestep (`#199 <https://github.com/OMS-NetZero/FAIR/issues/199>`_)
+
+v2.2.5
+------
+(`#190 <https://github.com/OMS-NetZero/FAIR/pull/190>`_) Add a lower bound to the logarthmic factor for partial methane lifetime adjustment to prevent crashes
 
 v2.2.4
 ------
-(`#178 <https://github.com/OMS-NetZero/FAIR/pull/176>`_) Patch to ensure that only halogenated species affect ozone.
+(`#178 <https://github.com/OMS-NetZero/FAIR/pull/178>`_) Patch to ensure that only halogenated species affect ozone.
 
 (`#176 <https://github.com/OMS-NetZero/FAIR/pull/176>`_) Change source of external RCMIP datasets from Zenodo to Amazon AWS.
 

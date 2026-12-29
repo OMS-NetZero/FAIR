@@ -62,6 +62,9 @@ class FAIR:
     ch4_method : str
         method to use for calculating methane lifetime change. Valid options are
         {"leach2021", "thornhill2021"}.
+    ch4_min : float
+        limit for lower bound of partial methane lifetime factor. Only relevant
+        where ch4_method is "thornhill2021".
     temperature_prescribed : bool
         Run FaIR with temperatures prescribed.
 
@@ -79,11 +82,13 @@ class FAIR:
         br_cl_ods_potential=45,
         ghg_method="meinshausen2020",
         ch4_method="leach2021",
+        ch4_min=0.01,
         temperature_prescribed=False,
     ):
         """Initialise FaIR."""
         self._ghg_method = ghg_method
         self._ch4_method = ch4_method
+        self._ch4_min = ch4_min
         self.gasboxes = range(n_gasboxes)
         self.layers = range(n_layers)
         self.iirf_max = iirf_max
@@ -634,7 +639,7 @@ class FAIR:
         gasbox_axis = self.species_configs["partition_fraction"].get_axis_num("gasbox")
         self.species_configs["iirf_0"] = np.sum(
             self.species_configs["unperturbed_lifetime"]
-            * (1 - np.exp(-iirf_horizon / self.species_configs["unperturbed_lifetime"]))
+            * -np.expm1(-iirf_horizon / self.species_configs["unperturbed_lifetime"])
             * self.species_configs["partition_fraction"],
             gasbox_axis,
         )
@@ -756,6 +761,14 @@ class FAIR:
                 n_nan = np.isnan(self.forcing.loc[dict(specie=specie)]).sum()
                 if n_nan > 0:
                     _raise_if_nan(specie, "forcing")
+                if np.any(
+                    self.species_configs["forcing_scale"].loc[dict(specie=specie)] != 1
+                ):
+                    warnings.warn(
+                        f"forcing_scale for {specie} is not 1, but it has no effect "
+                        "on a species with prescribed forcing. Scale the forcing "
+                        "time series before running instead."
+                    )
 
         # same for if we are prescribing temperature; we must have non-nan
         # values in the surface level
@@ -1245,6 +1258,7 @@ class FAIR:
                         lifetime_temperature_sensitivity_array[None, None, :, None],
                         self._aerosol_chemistry_from_emissions_indices,
                         self._aerosol_chemistry_from_concentration_indices,
+                        floor=self._ch4_min,
                     )
 
                 # 3. greenhouse emissions to concentrations; include methane from IIRF

@@ -220,16 +220,12 @@ def test__check_properties_raise_if_nan():
 
 
 def test_run_runtime_warning():
-    # need to run stochastic (to trigger the problem in the first place) and at a
-    # big enough time step to trigger the warning but not too big, else the matrix
-    # really is wrong. Doesn't seem the most robust test to future scipy whims.
+    # a stochastic run at a long time step used to give a covariance matrix that
+    # was not positive semi-definite. It should now run without warnings.
     ftest = minimal_fair_run(stochastic_run=True, timestep=27)
-    # I want a warning (Idlewild; 2005)
-    with pytest.warns(RuntimeWarning):
-        ftest.run(suppress_warnings=False)
-    # I don't want a warning
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        ftest.run(suppress_warnings=False)
         ftest.run(suppress_warnings=True)
         ftest.run()
 
@@ -483,7 +479,60 @@ def test_run_forcing_driven():
     ftest.run()
 
 
+def test_run_forcing_driven_warns_on_forcing_scale():
+    ftest = minimal_fair_run(mode="forcing")
+    fill(ftest.forcing, 0)
+    ftest.species_configs["forcing_scale"].loc[dict(specie="CH4")] = 0.5
+    with pytest.warns(UserWarning, match="forcing_scale for CH4"):
+        ftest.run(progress=False)
+    ftest.species_configs["forcing_scale"].loc[dict(specie="CH4")] = 1
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        ftest.run(progress=False)
+
+
 def test_run_temperature_prescribed():
     ftest = minimal_fair_run(temperature_prescribed=True)
     fill(ftest.temperature, 0)
     ftest.run()
+
+
+def test_forcing_scale_does_not_affect_erfari():
+    """Regression test for #168.
+
+    Scaling the direct forcing of an emitted species or greenhouse gas should not
+    scale its contribution to aerosol-radiation interactions.
+    """
+    ari = "Aerosol-radiation interactions"
+
+    def run(scale):
+        # prescribed temperature removes climate feedbacks on gas lifetimes
+        fair_obj = FAIR(temperature_prescribed=True, ghg_method="leach2021")
+        species, properties = read_properties(species=["CH4", "Sulfur", ari])
+        fair_obj.define_species(species, properties)
+        fair_obj.define_time(2000, 2005, 1)
+        fair_obj.define_scenarios(["test"])
+        fair_obj.define_configs(["test"])
+        fair_obj.allocate()
+        fair_obj.fill_species_configs()
+        for specie in ["CH4", "Sulfur"]:
+            fair_obj.species_configs["forcing_scale"].loc[dict(specie=specie)] = scale
+        fill(fair_obj.emissions, 500, specie="CH4")
+        fill(fair_obj.emissions, 100, specie="Sulfur")
+        fill(fair_obj.temperature, 0)
+        fill(fair_obj.forcing, 0)
+        fill(fair_obj.concentration, 729.2, specie="CH4")
+        fill(fair_obj.cumulative_emissions, 0)
+        fill(fair_obj.airborne_emissions, 0)
+        fair_obj.run(progress=False)
+        return fair_obj.forcing
+
+    unscaled = run(1)
+    scaled = run(1.5)
+
+    # the scaling does apply to the direct forcing of the greenhouse gas
+    np.testing.assert_allclose(
+        scaled.sel(specie="CH4"), 1.5 * unscaled.sel(specie="CH4")
+    )
+    assert np.all(unscaled.sel(specie=ari)[1:] != 0)
+    np.testing.assert_array_equal(scaled.sel(specie=ari), unscaled.sel(specie=ari))

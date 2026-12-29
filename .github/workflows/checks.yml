@@ -2,9 +2,9 @@ name: Continuous integration
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "v2.3.0" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "master", "v2.3.0" ]
   schedule:
     - cron:  '0 2 * * *'
 
@@ -17,13 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
     - name: Setup python
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dev dependencies
@@ -34,7 +34,7 @@ jobs:
       run: |
         bandit -c .bandit.yml -r src/fair
         black --check src setup.py --exclude fair/_version.py
-        isort --check-only --quiet --recursive src setup.py
+        isort --check-only --quiet src setup.py
         pydocstyle src
         flake8 src setup.py
 #        pylint src
@@ -54,7 +54,7 @@ jobs:
       # we could run the notebook tests, but we probably don't want to do this every
       # time and use all our minutes.
     - name: Upload coverage reports to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         verbose: true
         file: ./coverage.xml

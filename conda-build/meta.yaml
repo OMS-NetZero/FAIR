@@ -12,12 +12,12 @@ build:
 
 requirements:
   host:
-    - python
-    - setuptools
+    - python >=3.11
+    - setuptools >=77.0.3
   build:
     - python  {{ python }}
   run:
-    - python
+    - python >=3.11
     - numpy
     - pandas
     - pooch

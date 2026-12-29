@@ -2,7 +2,6 @@
 
 import numpy as np
 import scipy.linalg
-import scipy.sparse.linalg
 import scipy.stats
 import xarray as xr
 
@@ -166,8 +165,10 @@ class EnergyBalanceModel:
         # Prepend eb_matrix with stochastic terms if this is a stochastic run:
         # Cummins et al. (2020) eqs. 13 and 14
         eb_matrix = np.insert(eb_matrix, 0, np.zeros(n_box), axis=0)
+        # gamma_autocorrelation is a rate per year, so scale it to the timestep in
+        # the same way as the ocean heat capacities
         prepend_col = np.zeros(n_box + 1)
-        prepend_col[0] = -self.gamma_autocorrelation
+        prepend_col[0] = -self.gamma_autocorrelation * self.timestep
         prepend_col[1] = 1 / self.ocean_heat_capacity[0]
         eb_matrix = np.insert(eb_matrix, 0, prepend_col, axis=1)
         return eb_matrix
@@ -180,7 +181,7 @@ class EnergyBalanceModel:
 
     def _forcing_vector(self):
         forcing_vector = np.zeros(self.n_temperature_boxes + 1)
-        forcing_vector[0] = self.gamma_autocorrelation
+        forcing_vector[0] = self.gamma_autocorrelation * self.timestep
         return forcing_vector
 
     @property
@@ -202,19 +203,20 @@ class EnergyBalanceModel:
         if self.stochastic_run:
             eb_matrix = self._eb_matrix()
             q_mat = np.zeros((self.n_matrix, self.n_matrix))
-            q_mat[0, 0] = self.sigma_eta**2
-            q_mat[1, 1] = (self.sigma_xi / self.ocean_heat_capacity[0]) ** 2
-            # use Van Loan (1978) to compute the matrix exponential
-            h_mat = np.zeros((self.n_matrix * 2, self.n_matrix * 2))
-            h_mat[: self.n_matrix, : self.n_matrix] = -eb_matrix
-            h_mat[: self.n_matrix, self.n_matrix :] = q_mat
-            h_mat[self.n_matrix :, self.n_matrix :] = eb_matrix.T
-            g_mat = scipy.sparse.linalg.expm(h_mat)
-            q_mat_d = (
-                g_mat[self.n_matrix :, self.n_matrix :].T
-                @ g_mat[: self.n_matrix, self.n_matrix :]
-            )
-            q_mat_d = q_mat_d.astype(np.float64)
+            # continuous-time noise covariance per timestep (self.ocean_heat_capacity
+            # is already divided by the timestep)
+            q_mat[0, 0] = self.sigma_eta**2 * self.timestep
+            q_mat[1, 1] = (
+                self.sigma_xi / self.ocean_heat_capacity[0]
+            ) ** 2 / self.timestep
+            # Noise covariance over one timestep. With P the stationary covariance
+            # of the continuous model (A P + P A' + Q = 0) this is P - e^A P e^A'.
+            # It is the same as the Van Loan (1978) result, but that one overflows
+            # when the timestep is long compared with 1 / gamma_autocorrelation.
+            stationary = scipy.linalg.solve_continuous_lyapunov(eb_matrix, -q_mat)
+            eb_matrix_d = scipy.linalg.expm(eb_matrix)
+            q_mat_d = stationary - eb_matrix_d @ stationary @ eb_matrix_d.T
+            q_mat_d = (q_mat_d + q_mat_d.T) / 2
             _stochastic_d = scipy.stats.multivariate_normal.rvs(
                 size=self.n_timesteps,
                 mean=np.zeros(self.n_matrix),
