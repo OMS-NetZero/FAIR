@@ -261,6 +261,7 @@ def fill_from_rcmip(self, nox_correction=False):
         RCMIP v5.1.0 reports the biomass burning categories of NOx emissions in
         units of NO rather than NO2. If True, convert them to NO2 before adding
         them to total NOx, as in the fair-calibrate calibrations.
+        This correction only works for the historical and CMIP6 SSP scenarios.
     """
     # lookup converting FaIR default names to RCMIP names
     species_to_rcmip = {specie: specie.replace("-", "") for specie in self.species}
