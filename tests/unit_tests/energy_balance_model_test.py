@@ -124,3 +124,27 @@ def test_ebm_timestep_invariance():
         temperature[timestep] = ebm.temperature[:: int(1 / timestep)]
     np.testing.assert_allclose(temperature[0.5], temperature[1])
     np.testing.assert_allclose(temperature[0.25], temperature[1])
+
+
+@pytest.mark.parametrize("timestep", [0.5, 0.25])
+def test_ebm_add_forcing_changes_timestep(timestep):
+    # a timestep given to add_forcing only should give the same results as when it
+    # is also given to EnergyBalanceModel
+    params = dict(
+        ocean_heat_capacity=[2.632438882, 9.262194928, 52.92769715],
+        ocean_heat_transfer=[1.876253552, 5.15359085, 0.643546006],
+        deep_ocean_efficacy=1.285458434,
+        gamma_autocorrelation=2,
+        stochastic_run=True,
+        seed=0,
+    )
+    forcing = np.ones(41) * 4
+    ebm_ref = EnergyBalanceModel(timestep=timestep, **params)
+    ebm = EnergyBalanceModel(**params)
+    for model in (ebm_ref, ebm):
+        model.add_forcing(forcing, timestep)
+        model.run()
+        model.emergent_parameters()
+    np.testing.assert_allclose(ebm.temperature, ebm_ref.temperature)
+    np.testing.assert_allclose(ebm.toa_imbalance, ebm_ref.toa_imbalance)
+    np.testing.assert_allclose([ebm.ecs, ebm.tcr], [ebm_ref.ecs, ebm_ref.tcr])
