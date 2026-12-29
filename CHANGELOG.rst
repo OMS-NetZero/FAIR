@@ -3,7 +3,7 @@ Changelog
 
 v2.3.0
 ------
-(`#180 <https://github.com/OMS-NetZero/FAIR/pull/180>`_) `fill_from_pandas` and `fill_from_csv` now interpolate over missing values within the input data, and raise a `MissingDataError` if a required variable is absent or has fewer than two values
+(`#180 <https://github.com/OMS-NetZero/FAIR/pull/180>`_) `fill_from_pandas` and `fill_from_csv` now interpolate over missing values within the input data, and raise a `MissingDataError` if a required variable is absent or has only one value
 
 (`#203 <https://github.com/OMS-NetZero/FAIR/pull/203>`_) Fixed the names of the aerosol-radiation and aerosol-cloud interactions in ``fill_from_rcmip``, so that their forcing can be filled in from RCMIP
 

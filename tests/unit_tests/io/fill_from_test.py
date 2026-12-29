@@ -243,11 +243,18 @@ def test_fill_from_pandas_does_not_extrapolate():
     np.testing.assert_allclose(fair_obj.emissions.data.squeeze(), [1, 2, np.nan])
 
 
-@pytest.mark.parametrize("values", [[np.nan] * 3, [np.nan, 2, np.nan]])
-def test_fill_from_pandas_too_few_values(values):
+def test_fill_from_pandas_all_nan():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([np.nan] * 3))
+    assert np.all(np.isnan(fair_obj.emissions.data))
+
+
+def test_fill_from_pandas_single_value():
     fair_obj = minimal_problem_def()
     with pytest.raises(MissingDataError):
-        fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe(values))
+        fair_obj.fill_from_pandas(
+            mode="emissions", df=co2_dataframe([np.nan, 2, np.nan])
+        )
 
 
 def test_fill_from_pandas_missing_row():

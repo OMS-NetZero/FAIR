@@ -185,15 +185,14 @@ def fill_from_pandas(self, mode, df):
     -----
     NaN values between two valid values in the input data are filled by linear
     interpolation. Times before the first or after the last valid value are filled
-    with NaN.
+    with NaN. A row that is entirely NaN is filled with NaN.
 
     Raises
     ------
     DuplicateScenarioError
         if there is more than one row for a scenario and variable.
     MissingDataError
-        if there is no row, or fewer than two valid values, for a scenario and
-        variable.
+        if there is no row, or only one valid value, for a scenario and variable.
     """
     mode_time = {
         "emissions": self.timepoints,
@@ -232,11 +231,15 @@ def fill_from_pandas(self, mode, df):
 
                 # skip NaNs so that gaps in the input data are interpolated over
                 valid = ~np.isnan(data_in)
-                if valid.sum() < 2:
+                if valid.sum() == 1:
                     raise MissingDataError(
                         f"At least two values are needed for scenario={scenario}, "
                         f"variable={specie} in the {mode} input data."
                     )
+
+                # an all-NaN row has nothing to skip, and is passed through as NaN
+                if not valid.any():
+                    valid[:] = True
 
                 # interpolate from the supplied file to our desired timepoints
                 interpolator = interp1d(
