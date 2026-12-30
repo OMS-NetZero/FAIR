@@ -90,7 +90,7 @@ def read_properties(filename=DEFAULT_PROPERTIES_FILE, species=None):
 
     Raises
     ------
-    DuplicateSpecieError
+    ~fair.exceptions.DuplicateSpecieError
         if a requested specie has more than one row in the file.
     """
     df = pd.read_csv(filename, index_col=0)

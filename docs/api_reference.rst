@@ -15,6 +15,12 @@ fair.energy_balance_model
 .. automodule:: fair.energy_balance_model
   :members:
 
+fair.exceptions
+---------------
+
+.. automodule:: fair.exceptions
+  :members:
+
 fair.interface
 --------------
 

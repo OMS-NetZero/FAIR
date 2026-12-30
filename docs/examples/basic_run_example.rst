@@ -303,30 +303,30 @@ have declared.
 
 The ``properties`` dictionary contains five keys:
 
--  ``type`` defines the species type such as CO2, an aerosol precursor,
-   or volcanic forcing; there’s around 20 pre-defined types in FaIR, and
-   the ``type`` defines several hard-coded properties about what the
-   specie does. Some can only be defined once per scenario, some can
-   have multiple species attached to its type (e.g. ``f-gas``). See the
-   cell below for a list.
--  ``input_mode``: how the model should be driven with this ``specie``.
-   Valid values are ``emissions``, ``concentration``, ``forcing`` or
-   ``calculated`` and not all options are valid for all ``type``\ s
-   (e.g. running solar forcing with concentrations). ``calculated``
-   means that the emissions/concentration/forcing of this specie depends
-   on others, for example aerosol radiative forcing needs precursors to
-   be emitted.
--  ``greenhouse_gas``: True if the ``specie`` is a greenhouse gas, which
-   means that an associated ``concentration`` can be calculated (along
-   with some other species-specific behaviours). Note that CO2 emissions
-   from fossil fuels or from AFOLU are not treated as greenhouse gases.
--  ``aerosol_chemistry_from_emissions``: Some routines such as aerosols,
-   methane lifetime, or ozone forcing, relate to emissions of
-   short-lived climate forcers. If this ``specie`` is one of these, this
-   should be set to True.
--  ``aerosol_chemistry_from_concentration``: As above, but if the
-   production of ozone, aerosol etc. depends on the concentration of a
-   greenhouse gas.
+- ``type`` defines the species type such as CO2, an aerosol precursor,
+  or volcanic forcing; there’s around 20 pre-defined types in FaIR, and
+  the ``type`` defines several hard-coded properties about what the
+  specie does. Some can only be defined once per scenario, some can have
+  multiple species attached to its type (e.g. ``f-gas``). See the cell
+  below for a list.
+- ``input_mode``: how the model should be driven with this ``specie``.
+  Valid values are ``emissions``, ``concentration``, ``forcing`` or
+  ``calculated`` and not all options are valid for all ``type``\ s
+  (e.g. running solar forcing with concentrations). ``calculated`` means
+  that the emissions/concentration/forcing of this specie depends on
+  others, for example aerosol radiative forcing needs precursors to be
+  emitted.
+- ``greenhouse_gas``: True if the ``specie`` is a greenhouse gas, which
+  means that an associated ``concentration`` can be calculated (along
+  with some other species-specific behaviours). Note that CO2 emissions
+  from fossil fuels or from AFOLU are not treated as greenhouse gases.
+- ``aerosol_chemistry_from_emissions``: Some routines such as aerosols,
+  methane lifetime, or ozone forcing, relate to emissions of short-lived
+  climate forcers. If this ``specie`` is one of these, this should be
+  set to True.
+- ``aerosol_chemistry_from_concentration``: As above, but if the
+  production of ozone, aerosol etc. depends on the concentration of a
+  greenhouse gas.
 
 .. code:: ipython3
 

@@ -163,7 +163,7 @@ set to the baseline concentration, which are the IPCC AR6 1750 values.
 .. code:: ipython3
 
     df_volcanic = pd.read_csv('../tests/test_data/volcanic_ERF_monthly_175001-201912.csv', index_col='year')
-    df_volcanic[1750:].head()
+    df_volcanic.loc[1750:].head()
 
 .. code:: ipython3
 
@@ -171,7 +171,7 @@ set to the baseline concentration, which are the IPCC AR6 1750 values.
     
     # overwrite volcanic
     volcanic_forcing = np.zeros(351)
-    volcanic_forcing[:271] = df_volcanic[1749:].groupby(np.ceil(df_volcanic[1749:].index) // 1).mean().squeeze().values
+    volcanic_forcing[:271] = df_volcanic.loc[1749:].groupby(np.ceil(df_volcanic.loc[1749:].index) // 1).mean().squeeze().values
     fill(f.forcing, volcanic_forcing[:, None, None], specie="Volcanic")  # sometimes need to expand the array
     
     initialise(f.concentration, f.species_configs['baseline_concentration'])

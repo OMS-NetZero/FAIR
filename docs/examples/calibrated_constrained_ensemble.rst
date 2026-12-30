@@ -44,24 +44,24 @@ match observed climate change to a root-mean-square error of less than
 0.17°C. The second step simultaneously distribution-fits to the
 following assessed ranges:
 
--  equilibrium climate sensitivity (ECS), very likely range 2-5°C, best
-   estimate 3°C
--  transient climate response (TCR), very likely range 1.2-2.4°C, best
-   estimate 1.8°C
--  global mean surface temperature change 1850-1900 to 2003-2022, very
-   likely range 0.87-1.13°C, best estimate 1.03°C
--  effective radiative forcing from aerosol-radiation interactions 1750
-   to 2005-2014, very likely range -0.6 to 0 W/m², best estimate -0.3
-   W/m²
--  effective radiative forcing from aerosol-cloud interactions 1750 to
-   2005-2014, very likely range -1.7 to -0.3 W/m², best estimate -1.0
-   W/m²
--  effective radiative forcing from aerosols 1750 to 2005-2014, very
-   likely range -2.0 to -0.6 W/m², best estimate -1.3 W/m²
--  earth energy uptake change 1971 to 2020, very likely range 358-573
-   ZJ, best estimate 465 ZJ
--  CO2 concentrations in 2022, very likely range 416.2-417.8 ppm, best
-   estimate 417.0 ppm
+- equilibrium climate sensitivity (ECS), very likely range 2-5°C, best
+  estimate 3°C
+- transient climate response (TCR), very likely range 1.2-2.4°C, best
+  estimate 1.8°C
+- global mean surface temperature change 1850-1900 to 2003-2022, very
+  likely range 0.87-1.13°C, best estimate 1.03°C
+- effective radiative forcing from aerosol-radiation interactions 1750
+  to 2005-2014, very likely range -0.6 to 0 W/m², best estimate -0.3
+  W/m²
+- effective radiative forcing from aerosol-cloud interactions 1750 to
+  2005-2014, very likely range -1.7 to -0.3 W/m², best estimate -1.0
+  W/m²
+- effective radiative forcing from aerosols 1750 to 2005-2014, very
+  likely range -2.0 to -0.6 W/m², best estimate -1.3 W/m²
+- earth energy uptake change 1971 to 2020, very likely range 358-573 ZJ,
+  best estimate 465 ZJ
+- CO2 concentrations in 2022, very likely range 416.2-417.8 ppm, best
+  estimate 417.0 ppm
 
 841 posterior ensemble members are produced from an initial prior of 1.6
 million.
@@ -140,9 +140,9 @@ will note that the file format is similar to the ``IamDataFrame`` of
 ```pyam`` <https://pyam-iamc.readthedocs.io/en/stable/index.html>`__,
 with two key exceptions:
 
--  the ``model`` entry is optional. You can provide it, but it will be
-   ignored (as will any other metadata column).
--  the ``scenario`` entry must be unique for every scenario.
+- the ``model`` entry is optional. You can provide it, but it will be
+  ignored (as will any other metadata column).
+- the ``scenario`` entry must be unique for every scenario.
 
 Expanding the second point above, in an ``IamDataFrame`` we may have the
 same ``scenario`` (e.g. ``SSP3-Baseline``) run in different integrated
@@ -152,9 +152,9 @@ want to distinguish similar scenarios run by different IAMs in the same
 emissions data file, then you would want to modify the ``scenario``
 column:
 
--  ``MESSAGE-GLOBIOM 1.0___SSP3-Baseline``
--  ``REMIND-MAgPIE 4.2___SSP3-Baseline``
--  …
+- ``MESSAGE-GLOBIOM 1.0___SSP3-Baseline``
+- ``REMIND-MAgPIE 4.2___SSP3-Baseline``
+- …
 
 (I use a triple underscore - you could use any separator you like, as
 long as it is not a string that that is present in any model or scenario

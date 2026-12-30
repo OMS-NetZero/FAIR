@@ -189,9 +189,9 @@ def fill_from_pandas(self, mode, df):
 
     Raises
     ------
-    DuplicateScenarioError
+    ~fair.exceptions.DuplicateScenarioError
         if there is more than one row for a scenario and variable.
-    MissingDataError
+    ~fair.exceptions.MissingDataError
         if there is no row, or only one valid value, for a scenario and variable.
     """
     mode_time = {
