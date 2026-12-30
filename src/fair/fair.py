@@ -8,7 +8,7 @@ import pandas as pd
 import xarray as xr
 from tqdm.auto import tqdm
 
-from .constants import SPECIES_AXIS, TIME_AXIS
+from .constants import SPECIES_AXIS
 from .earth_params import (
     earth_radius,
     mass_atmosphere,
@@ -16,7 +16,7 @@ from .earth_params import (
     seconds_per_year,
 )
 from .energy_balance_model import (
-    calculate_toa_imbalance_postrun,
+    calculate_heat_uptake_postrun,
     multi_ebm,
     step_temperature,
 )
@@ -1110,7 +1110,6 @@ class FAIR:
             * np.nan
         )
         cumulative_emissions_array = self.cumulative_emissions.data
-        deep_ocean_efficacy_array = self.climate_configs["deep_ocean_efficacy"].data
         emissions_array = self.emissions.data
         erfari_radiative_efficiency_array = self.species_configs[
             "erfari_radiative_efficiency"
@@ -1152,7 +1151,6 @@ class FAIR:
         lapsi_radiative_efficiency_array = self.species_configs[
             "lapsi_radiative_efficiency"
         ].data
-        ocean_heat_transfer_array = self.climate_configs["ocean_heat_transfer"].data
         ozone_radiative_efficiency_array = self.species_configs[
             "ozone_radiative_efficiency"
         ].data
@@ -1598,29 +1596,17 @@ class FAIR:
                     )
                 )
 
-        # 17. TOA imbalance
-        # forcing is not efficacy adjusted here, is this correct?
-        toa_imbalance_array = calculate_toa_imbalance_postrun(
-            cummins_state_array,
-            forcing_sum_array,  # [..., None],
-            ocean_heat_transfer_array,
-            deep_ocean_efficacy_array,
+        # 17. TOA imbalance and heat content, from the heat stored in the layers
+        toa_imbalance_array, heat_content_change = calculate_heat_uptake_postrun(
+            cummins_state_array[..., 1:],
+            self.climate_configs["ocean_heat_capacity"].data[None, None, ...],
+            self.timestep,
         )
 
         # 18. Ocean heat content change
-        # if a restart value is present, include it and subtract off the TOA
-        # imbalance from the restart as this would be double counting
-        # in non-restart runs, both OHC and N are zero in first timebound
+        # if a restart value is present, add the change in this run to it
         ocean_heat_content_change_array = self.ocean_heat_content_change[0:1, ...] + (
-            (
-                np.cumsum(toa_imbalance_array, axis=TIME_AXIS)
-                - toa_imbalance_array[0:1, ...]
-            )
-            * self.timestep
-            * earth_radius**2
-            * 4
-            * np.pi
-            * seconds_per_year
+            heat_content_change * earth_radius**2 * 4 * np.pi * seconds_per_year
         )
 
         # 19. calculate airborne fraction - we have NaNs and zeros we know about, and we

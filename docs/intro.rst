@@ -343,8 +343,9 @@ land use forcing components of FaIR.
 Ocean heat content
 ~~~~~~~~~~~~~~~~~~
 
-The ocean heat content change is the time integral of the top of atmosphere energy
-imbalance (after some unit conversion)::
+The ocean heat content change is the change in heat stored in the layers of the
+energy balance model since the first timebound. It represents the energy uptake of the
+whole Earth system, not only the ocean::
 
     f.ocean_heat_content_change :: [timebound, scenario, config]
 
@@ -364,7 +365,9 @@ Units are W m\ :sup:`-2`. It does not need to be initialised.
 Top of atmosphere energy imbalance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Follows from the energy balance model::
+The mean imbalance over the timestep ending at each timebound, calculated from the
+change in heat content, so that its time integral equals the ocean heat content change.
+It is zero at the first timebound, including in runs restarted from a previous one::
 
     f.toa_imbalance :: [timebound, scenario, config]
 

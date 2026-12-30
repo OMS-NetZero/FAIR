@@ -295,7 +295,6 @@ class EnergyBalanceModel:
     def run(self):
         """Run the EnergyBalanceModel."""
         # internal variables
-        n_box = self.n_matrix - 1
         forcing_vector = self._forcing_vector()
 
         # Calculate the matrix exponential
@@ -318,20 +317,14 @@ class EnergyBalanceModel:
 
         self.temperature = solution[:, 1:]
         self.stochastic_forcing = solution[:, 0]
-        self.toa_imbalance = (
-            self.forcing
-            - self.ocean_heat_transfer[0] * self.temperature[:, 0]
-            + (1 - self.deep_ocean_efficacy)
-            * self.ocean_heat_transfer[n_box - 1]
-            * (self.temperature[:, n_box - 2] - self.temperature[:, n_box - 1])
+        self.toa_imbalance, heat_content_change = calculate_heat_uptake_postrun(
+            self.temperature,
+            # self.ocean_heat_capacity is divided by the timestep
+            self.ocean_heat_capacity * self.timestep,
+            self.timestep,
         )
-        self.ocean_heat_content_change = np.cumsum(
-            self.toa_imbalance
-            * self.timestep
-            * earth_radius**2
-            * 4
-            * np.pi
-            * seconds_per_year
+        self.ocean_heat_content_change = (
+            heat_content_change * earth_radius**2 * 4 * np.pi * seconds_per_year
         )
 
 
@@ -474,42 +467,37 @@ def step_temperature(state_old, eb_matrix_d, forcing_vector_d, stochastic_d, for
     return state_new
 
 
-def calculate_toa_imbalance_postrun(
-    state,
-    forcing,
-    ocean_heat_transfer,
-    deep_ocean_efficacy,
-):
-    """Calculate top of atmosphere energy imbalance.
+def calculate_heat_uptake_postrun(temperature, ocean_heat_capacity, timestep):
+    """Calculate Earth's energy uptake and top of atmosphere energy imbalance.
 
     The calculation is performed after the scenario has been run to avoid
     looping, since no dynamic state changes affect the calculation.
 
+    Both quantities are derived from the heat stored in the layers of the energy
+    balance model, so that the time integral of the imbalance equals the change in
+    heat content. This accounts for forcing efficacy, deep ocean efficacy, the lag
+    in the forcing and both stochastic terms.
+
     Parameters
     ----------
-    state : np.ndarray
-        stacked arrays of forcing and temperature of layers across the run
-    forcing : np.ndarray
-        stacked arrays of [effective] radiative forcing across the run
-    ocean_heat_transfer : np.ndarray
-        Heat exchange coefficient between ocean layers (top first). The
-        first element of this array is akin to the climate feedback
-        parameter, with the convention that stabilising feedbacks are
-        positive (opposite to most climate sensitivity literature).
-        W m-2 K-1
-    deep_ocean_efficacy : np.ndarray
-        efficacy of deepest ocean layer.
+    temperature : np.ndarray
+        temperature of each layer, with time on the first axis and layers on the
+        last axis.
+    ocean_heat_capacity : np.ndarray
+        heat capacity of each layer (top first), W m-2 yr K-1
+    timestep : float
+        Time interval of the model (yr)
 
     Returns
     -------
     toa_imbalance : np.ndarray
-        Top of atmsophere energy imbalance.
+        mean top of atmosphere energy imbalance over the timestep ending at each
+        time, W m-2. Zero at the first time.
+    heat_content_change : np.ndarray
+        change in heat content since the first time, W yr m-2
     """
-    toa_imbalance = (
-        forcing
-        - ocean_heat_transfer[..., 0] * state[..., 1]
-        + (1 - deep_ocean_efficacy)
-        * ocean_heat_transfer[..., -1]
-        * (state[..., -2] - state[..., -1])
-    )
-    return toa_imbalance
+    heat_content = np.sum(temperature * ocean_heat_capacity, axis=-1)
+    heat_content_change = heat_content - heat_content[0:1, ...]
+    toa_imbalance = np.zeros_like(heat_content_change)
+    toa_imbalance[1:, ...] = np.diff(heat_content_change, axis=0) / timestep
+    return toa_imbalance, heat_content_change
