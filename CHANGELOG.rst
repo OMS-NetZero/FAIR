@@ -3,7 +3,7 @@ Changelog
 
 v2.4.0
 ------
-``run`` now warns if emissions have been set for a calculated CO2 specie, as they are overwritten by the sum of the fossil and land use emissions
+(`#210 <https://github.com/OMS-NetZero/FAIR/pull/210>`_) ``run`` now warns if emissions have been set for a calculated CO2 specie, as they are overwritten by the sum of the fossil and land use emissions
 
 v2.3.0
 ------
