@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+(`#198 <https://github.com/OMS-NetZero/FAIR/issues/198>`_) ``ocean_heat_content_change`` and ``toa_imbalance`` are now calculated from the heat stored in the energy balance model layers, so that energy is conserved. Previously they omitted forcing efficacy, the lag in the forcing and the stochastic terms. ``toa_imbalance`` is now the mean over the preceding timestep. Temperatures are unchanged. ``calculate_toa_imbalance_postrun`` is replaced by ``calculate_heat_uptake_postrun``
+
 (`#204 <https://github.com/OMS-NetZero/FAIR/pull/204>`_) Fixed ``EnergyBalanceModel.add_forcing`` giving wrong temperatures if its timestep is different from the one the model was created with
 
 (`#181 <https://github.com/OMS-NetZero/FAIR/issues/181>`_) `read_properties` now raises a `DuplicateSpecieError` naming the species when a properties file has more than one row for it

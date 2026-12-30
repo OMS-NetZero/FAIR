@@ -8,8 +8,9 @@ import numpy as np
 import pytest
 
 from fair import FAIR
+from fair.earth_params import earth_radius, seconds_per_year
 from fair.forcing.ghg import meinshausen2020
-from fair.interface import fill
+from fair.interface import fill, initialise
 from fair.io import read_properties
 
 f = FAIR()
@@ -536,3 +537,42 @@ def test_forcing_scale_does_not_affect_erfari():
     )
     assert np.all(unscaled.sel(specie=ari)[1:] != 0)
     np.testing.assert_array_equal(scaled.sel(specie=ari), unscaled.sel(specie=ari))
+
+
+@pytest.mark.parametrize("stochastic_run", [False, True])
+def test_energy_is_conserved(stochastic_run):
+    ftest = minimal_fair_run(stochastic_run=stochastic_run, timestep=1)
+    ftest.species_configs["forcing_efficacy"][:] = 0.6
+    initialise(ftest.ocean_heat_content_change, 1e22)
+    ftest.run(progress=False)
+
+    joules_per_wm2_yr = 4 * np.pi * earth_radius**2 * seconds_per_year
+    heat_in_layers = (
+        ftest.temperature.data * ftest.climate_configs["ocean_heat_capacity"].data
+    ).sum(axis=-1) * joules_per_wm2_yr
+    np.testing.assert_allclose(
+        ftest.ocean_heat_content_change.data, 1e22 + heat_in_layers
+    )
+    np.testing.assert_allclose(
+        1e22 + np.cumsum(ftest.toa_imbalance.data, axis=0) * joules_per_wm2_yr,
+        ftest.ocean_heat_content_change.data,
+    )
+
+
+def test_imbalance_vanishes_at_equilibrium_with_efficacy():
+    ftest = minimal_empty_run(mode="forcing", timestep=1)
+    ftest.define_time(0, 3000, 1)
+    ftest.allocate()
+    ftest.climate_configs["ocean_heat_capacity"][0, :] = [3, 11, 73]
+    ftest.climate_configs["ocean_heat_transfer"][0, :] = [1.2, 2.0, 0.7]
+    ftest.climate_configs["deep_ocean_efficacy"][0] = 1.3
+    ftest.climate_configs["gamma_autocorrelation"][0] = 2
+    ftest.climate_configs["stochastic_run"][0] = False
+    ftest.climate_configs["forcing_4co2"][0] = 7.4
+    ftest.fill_species_configs()
+    ftest.species_configs["forcing_efficacy"][:] = 0.6
+    fill(ftest.forcing, 1)
+    initialise(ftest.temperature, 0)
+    ftest.run(progress=False)
+
+    np.testing.assert_allclose(ftest.toa_imbalance[-1], 0, atol=1e-4)
