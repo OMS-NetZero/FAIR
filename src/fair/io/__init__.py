@@ -4,6 +4,8 @@ import os
 
 import pandas as pd
 
+from ..exceptions import DuplicateSpecieError
+
 HERE = os.path.dirname(os.path.realpath(__file__))
 DEFAULT_PROPERTIES_FILE = os.path.join(
     HERE, "..", "defaults", "data", "ar6", "species_configs_properties.csv"
@@ -85,11 +87,23 @@ def read_properties(filename=DEFAULT_PROPERTIES_FILE, species=None):
         a list of species names that are included in the FaIR run.
     properties : dict
         species properties that control the FaIR run
+
+    Raises
+    ------
+    ~fair.exceptions.DuplicateSpecieError
+        if a requested specie has more than one row in the file.
     """
     df = pd.read_csv(filename, index_col=0)
 
     if species is None:
         species = list(df.index)
+
+    duplicated = df.index[df.index.duplicated()].unique()
+    duplicated = [specie for specie in duplicated if specie in species]
+    if duplicated:
+        raise DuplicateSpecieError(
+            f"{filename} contains more than one row for species {duplicated}."
+        )
 
     properties = {}
     for specie in species:

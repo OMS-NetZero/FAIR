@@ -92,7 +92,7 @@ Create a world running from 1750 to 2100, at monthly intervals
     
     # overwrite volcanic
     volcanic_forcing = np.zeros(4201)
-    volcanic_forcing[:270*12] = df_volcanic[1750:].squeeze().values
+    volcanic_forcing[:270*12] = df_volcanic.loc[1750:].squeeze().values
     fill(f.forcing, volcanic_forcing[:, None, None], specie="Volcanic")  # sometimes need to expand the array
     
     initialise(f.concentration, f.species_configs['baseline_concentration'])

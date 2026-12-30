@@ -1,6 +1,7 @@
 """Methods for filling species and climate config parameters in."""
 
 import pandas as pd
+import xarray as xr
 
 from ..interface import fill
 
@@ -40,48 +41,39 @@ def override_defaults(self, filename):
     filename : str
         file location of the configs file
     """
-    df_configs = pd.read_csv(filename, index_col=0)
-    for config in self.configs:
-        for col in df_configs.columns:
-            # should really do some error checking here; hopefully python's default
-            # errors will be obvious enough if a user made a mistake
-            if len(col.split("[")) > 1:
-                param_name = col.split("[")[0]
-                param_index = col.split("[")[1][:-1]
-            else:
-                param_name = col
-                param_index = None
+    # rows are selected in the order of self.configs, and a KeyError is raised if
+    # any config is missing from the file
+    df_configs = pd.read_csv(filename, index_col=0).loc[self.configs]
 
-            if param_name in energy_balance_parameters:
-                # error checking required?
-                if param_index is not None:
-                    fill(
-                        self.climate_configs[param_name],
-                        df_configs.loc[config, col],
-                        layer=int(param_index),
-                        config=config,
-                    )
-                else:
-                    fill(
-                        self.climate_configs[param_name],
-                        df_configs.loc[config, col],
-                        config=config,
-                    )
+    # fill one column at a time for all configs, which is much faster than filling
+    # one value at a time
+    for col in df_configs.columns:
+        # should really do some error checking here; hopefully python's default
+        # errors will be obvious enough if a user made a mistake
+        if len(col.split("[")) > 1:
+            param_name = col.split("[")[0]
+            param_index = col.split("[")[1][:-1]
+        else:
+            param_name = col
+            param_index = None
 
-            else:
-                # error checking required?
-                if param_index is not None:
-                    if param_index not in self.species:
-                        continue
-                    fill(
-                        self.species_configs[param_name],
-                        df_configs.loc[config, col],
-                        specie=param_index,
-                        config=config,
-                    )
-                else:
-                    fill(
-                        self.species_configs[param_name],
-                        df_configs.loc[config, col],
-                        config=config,
-                    )
+        # labelling the values with their config lets xarray broadcast them over
+        # any other dimensions of the variable
+        values = xr.DataArray(
+            df_configs[col].values, coords={"config": self.configs}, dims="config"
+        )
+        selection = {"config": self.configs}
+
+        if param_name in energy_balance_parameters:
+            # error checking required?
+            if param_index is not None:
+                selection["layer"] = int(param_index)
+            fill(self.climate_configs[param_name], values, **selection)
+
+        else:
+            # error checking required?
+            if param_index is not None:
+                if param_index not in self.species:
+                    continue
+                selection["specie"] = param_index
+            fill(self.species_configs[param_name], values, **selection)

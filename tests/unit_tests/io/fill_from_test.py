@@ -3,6 +3,7 @@
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from fair import FAIR
@@ -218,9 +219,78 @@ def test_fill_from_csv():
     )
 
 
+def co2_dataframe(values):
+    data = {
+        "scenario": ["test"],
+        "region": ["World"],
+        "variable": ["CO2"],
+        "unit": ["Gt CO2/yr"],
+    }
+    for year, value in zip(np.arange(1750.5, 1753), values):
+        data[str(year)] = [value]
+    return pd.DataFrame(data)
+
+
+def test_fill_from_pandas_interpolates_over_nans():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, np.nan, 3]))
+    np.testing.assert_allclose(fair_obj.emissions.data.squeeze(), [1, 2, 3])
+
+
+def test_fill_from_pandas_does_not_extrapolate():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, 2, np.nan]))
+    np.testing.assert_allclose(fair_obj.emissions.data.squeeze(), [1, 2, np.nan])
+
+
+def test_fill_from_pandas_all_nan():
+    fair_obj = minimal_problem_def()
+    fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([np.nan] * 3))
+    assert np.all(np.isnan(fair_obj.emissions.data))
+
+
+def test_fill_from_pandas_single_value():
+    fair_obj = minimal_problem_def()
+    with pytest.raises(MissingDataError):
+        fair_obj.fill_from_pandas(
+            mode="emissions", df=co2_dataframe([np.nan, 2, np.nan])
+        )
+
+
+def test_fill_from_pandas_missing_row():
+    fair_obj = minimal_problem_def(species=["CH4"])
+    with pytest.raises(MissingDataError):
+        fair_obj.fill_from_pandas(mode="emissions", df=co2_dataframe([1, 2, 3]))
+
+
 def test_from_rcmip():
     ftest = minimal_ghg_run()
     ftest.fill_from_rcmip()
+
+
+def test_fill_from_rcmip_aerosol_forcing():
+    fair_obj = FAIR()
+    species = ["Aerosol-radiation interactions", "Aerosol-cloud interactions"]
+    species, properties = read_properties(species=species)
+    for specie in species:
+        properties[specie]["input_mode"] = "forcing"
+    fair_obj.define_species(species, properties)
+    fair_obj.define_time(1750, 1753, 1)
+    fair_obj.define_scenarios(["ssp245"])
+    fair_obj.define_configs(["UKESM1-0-LL"])
+    fair_obj.allocate()
+    fair_obj.fill_from_rcmip()
+    # means of the RCMIP values for 1750 and 1751, and for 1751 and 1752
+    expected = {
+        "Aerosol-radiation interactions": [0.000155301061, 0.000405054143],
+        "Aerosol-cloud interactions": [0.000262887305, 0.000618981686],
+    }
+    for specie in species:
+        np.testing.assert_allclose(
+            fair_obj.forcing.sel(specie=specie, timebounds=[1751, 1752]).squeeze(),
+            expected[specie],
+            rtol=1e-6,
+        )
 
 
 def test_fill_from_rcmip_missing_concentration_data():
@@ -258,3 +328,26 @@ def test_fill_from_rcmip_missing_forcing_data():
     fair_obj.allocate()
     with pytest.raises(MissingDataError):
         fair_obj.fill_from_rcmip()
+
+
+def test_fill_from_rcmip_nox_correction():
+    def nox_run():
+        fair_obj = FAIR()
+        species, properties = read_properties(species=["NOx"])
+        properties["NOx"]["input_mode"] = "emissions"
+        fair_obj.define_species(species, properties)
+        fair_obj.define_time(1750, 2100, 1)
+        fair_obj.define_scenarios(["ssp245"])
+        fair_obj.define_configs(["UKESM1-0-LL"])
+        fair_obj.allocate()
+        return fair_obj
+
+    raw, corrected = nox_run(), nox_run()
+    raw.fill_from_rcmip()
+    corrected.fill_from_rcmip(nox_correction=True)
+    added = (corrected.emissions - raw.emissions).sel(
+        scenario="ssp245", config="UKESM1-0-LL", specie="NOx"
+    )
+    # biomass burning NOx is a few Mt NO a year, and NO2/NO is about 1.53
+    assert np.all(added.sel(timepoints=slice(2000, 2100)) > 1)
+    assert np.all(added.sel(timepoints=slice(2000, 2100)) < 10)

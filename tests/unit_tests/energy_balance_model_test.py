@@ -5,6 +5,7 @@ import os
 import numpy as np
 import pytest
 
+from fair.earth_params import earth_radius, seconds_per_year
 from fair.energy_balance_model import EnergyBalanceModel
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -124,3 +125,52 @@ def test_ebm_timestep_invariance():
         temperature[timestep] = ebm.temperature[:: int(1 / timestep)]
     np.testing.assert_allclose(temperature[0.5], temperature[1])
     np.testing.assert_allclose(temperature[0.25], temperature[1])
+
+
+@pytest.mark.parametrize("timestep", [0.5, 0.25])
+def test_ebm_add_forcing_changes_timestep(timestep):
+    # a timestep given to add_forcing only should give the same results as when it
+    # is also given to EnergyBalanceModel
+    params = dict(
+        ocean_heat_capacity=[2.632438882, 9.262194928, 52.92769715],
+        ocean_heat_transfer=[1.876253552, 5.15359085, 0.643546006],
+        deep_ocean_efficacy=1.285458434,
+        gamma_autocorrelation=2,
+        stochastic_run=True,
+        seed=0,
+    )
+    forcing = np.ones(41) * 4
+    ebm_ref = EnergyBalanceModel(timestep=timestep, **params)
+    ebm = EnergyBalanceModel(**params)
+    for model in (ebm_ref, ebm):
+        model.add_forcing(forcing, timestep)
+        model.run()
+        model.emergent_parameters()
+    np.testing.assert_allclose(ebm.temperature, ebm_ref.temperature)
+    np.testing.assert_allclose(ebm.toa_imbalance, ebm_ref.toa_imbalance)
+    np.testing.assert_allclose([ebm.ecs, ebm.tcr], [ebm_ref.ecs, ebm_ref.tcr])
+
+
+@pytest.mark.parametrize("timestep", [1, 0.25])
+def test_ebm_energy_is_conserved(timestep):
+    ebm = EnergyBalanceModel(
+        ocean_heat_capacity=[2.632438882, 9.262194928, 52.92769715],
+        ocean_heat_transfer=[1.876253552, 5.15359085, 0.643546006],
+        deep_ocean_efficacy=1.285458434,
+        gamma_autocorrelation=2,
+        stochastic_run=True,
+        seed=0,
+        timestep=timestep,
+    )
+    ebm.add_forcing(np.ones(41) * 4, timestep)
+    ebm.run()
+
+    joules_per_wm2_yr = 4 * np.pi * earth_radius**2 * seconds_per_year
+    heat_in_layers = ebm.temperature @ np.array([2.632438882, 9.262194928, 52.92769715])
+    np.testing.assert_allclose(
+        ebm.ocean_heat_content_change, heat_in_layers * joules_per_wm2_yr
+    )
+    np.testing.assert_allclose(
+        np.cumsum(ebm.toa_imbalance) * timestep * joules_per_wm2_yr,
+        ebm.ocean_heat_content_change,
+    )

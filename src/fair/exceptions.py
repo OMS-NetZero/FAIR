@@ -11,6 +11,10 @@ class DuplicateScenarioError(Exception):
     """Used where scenario label occurs more than once."""
 
 
+class DuplicateSpecieError(Exception):
+    """Used where a specie occurs more than once in a properties file."""
+
+
 class MetaAfterValueError(Exception):
     """Used where a meta column occurs to the right of time series."""
 

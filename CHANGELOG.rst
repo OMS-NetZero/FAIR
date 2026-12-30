@@ -1,9 +1,29 @@
 Changelog
 =========
 
-Unreleased
-----------
+v2.3.0
+------
+(`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills
+
+(`#198 <https://github.com/OMS-NetZero/FAIR/issues/198>`_) ``ocean_heat_content_change`` and ``toa_imbalance`` are now calculated from the heat stored in the energy balance model layers, so that energy is conserved. Previously they omitted forcing efficacy, the lag in the forcing and the stochastic terms. ``toa_imbalance`` is now the mean over the preceding timestep. Temperatures are unchanged. ``calculate_toa_imbalance_postrun`` is replaced by ``calculate_heat_uptake_postrun``
+
+(`#204 <https://github.com/OMS-NetZero/FAIR/pull/204>`_) Fixed ``EnergyBalanceModel.add_forcing`` giving wrong temperatures if its timestep is different from the one the model was created with
+
+(`#181 <https://github.com/OMS-NetZero/FAIR/issues/181>`_) `read_properties` now raises a `DuplicateSpecieError` naming the species when a properties file has more than one row for it
+
+(`#180 <https://github.com/OMS-NetZero/FAIR/pull/180>`_) `fill_from_pandas` and `fill_from_csv` now interpolate over missing values within the input data, and raise a `MissingDataError` if a required variable is absent or has only one value
+
+(`#203 <https://github.com/OMS-NetZero/FAIR/pull/203>`_) Fixed the names of the aerosol-radiation and aerosol-cloud interactions in ``fill_from_rcmip``, so that their forcing can be filled in from RCMIP
+
+(`#196 <https://github.com/OMS-NetZero/FAIR/pull/196>`_) Warn when `forcing_scale` is set for a forcing-driven species, where it has no effect. Solar and volcanic forcing are exempt, as these are routinely scaled before running (`#126 <https://github.com/OMS-NetZero/FAIR/issues/126>`_)
+
+(`#201 <https://github.com/OMS-NetZero/FAIR/pull/201>`_) Correct the molecular weight of HFC-23 from 78.014 to 70.014
+
+(`#197 <https://github.com/OMS-NetZero/FAIR/pull/197>`_) Added an option to `fill_from_rcmip` to correct the units of biomass burning NOx emissions in the historical and CMIP6 SSP scenarios (`#122 <https://github.com/OMS-NetZero/FAIR/issues/122>`_)
+
 (`#195 <https://github.com/OMS-NetZero/FAIR/pull/195>`_) Fixed a loss of precision in the gas cycle for very long-lived gas boxes, which affected differences between scenarios such as small pulse experiments (`#193 <https://github.com/OMS-NetZero/FAIR/issues/193>`_)
+
+(`#202 <https://github.com/OMS-NetZero/FAIR/pull/202>`_) Update python versioning and licence
 
 (`#200 <https://github.com/OMS-NetZero/FAIR/pull/200>`_) Fixed the energy balance model so that results no longer depend on the timestep (`#199 <https://github.com/OMS-NetZero/FAIR/issues/199>`_)
 
