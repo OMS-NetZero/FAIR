@@ -3,6 +3,8 @@ Changelog
 
 v2.3.0
 ------
+(`#204 <https://github.com/OMS-NetZero/FAIR/pull/204>`_) Fixed ``EnergyBalanceModel.add_forcing`` giving wrong temperatures if its timestep is different from the one the model was created with
+
 (`#181 <https://github.com/OMS-NetZero/FAIR/issues/181>`_) `read_properties` now raises a `DuplicateSpecieError` naming the species when a properties file has more than one row for it
 
 (`#180 <https://github.com/OMS-NetZero/FAIR/pull/180>`_) `fill_from_pandas` and `fill_from_csv` now interpolate over missing values within the input data, and raise a `MissingDataError` if a required variable is absent or has only one value

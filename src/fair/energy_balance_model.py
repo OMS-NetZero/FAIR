@@ -287,6 +287,8 @@ class EnergyBalanceModel:
             Model timestep, in years
         """
         self.forcing = forcing
+        # ocean_heat_capacity is a rate that depends on the timestep
+        self.ocean_heat_capacity = self.ocean_heat_capacity * self.timestep / timestep
         self.timestep = timestep
         self.n_timesteps = len(forcing)
 
