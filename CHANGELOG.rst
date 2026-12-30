@@ -1,6 +1,10 @@
 Changelog
 =========
 
+v2.4.0
+------
+Added a contributing guide (`#7 <https://github.com/OMS-NetZero/FAIR/issues/7>`_)
+
 v2.3.0
 ------
 (`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills
