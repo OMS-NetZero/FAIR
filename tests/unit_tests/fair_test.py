@@ -576,3 +576,27 @@ def test_imbalance_vanishes_at_equilibrium_with_efficacy():
     ftest.run(progress=False)
 
     np.testing.assert_allclose(ftest.toa_imbalance[-1], 0, atol=1e-4)
+
+
+def test_run_does_not_warn_on_solar_and_volcanic_forcing_scale():
+    fair_obj = FAIR()
+    species, properties = read_properties(species=["Solar", "Volcanic"])
+    fair_obj.define_species(species, properties)
+    fair_obj.define_time(1750, 1753, 1)
+    fair_obj.define_scenarios(["test"])
+    fair_obj.define_configs(["test"])
+    fair_obj.allocate()
+    fair_obj.fill_species_configs()
+    fill(fair_obj.species_configs["forcing_scale"], 0.5)
+    fill(fair_obj.climate_configs["ocean_heat_capacity"], [3, 11, 73], config="test")
+    fill(fair_obj.climate_configs["ocean_heat_transfer"], [1.2, 2, 0.7], config="test")
+    fill(fair_obj.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(fair_obj.climate_configs["gamma_autocorrelation"], 2)
+    fill(fair_obj.climate_configs["stochastic_run"], False)
+    fill(fair_obj.climate_configs["forcing_4co2"], 7.4)
+    fill(fair_obj.forcing, 0)
+    fill(fair_obj.temperature, 0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        fair_obj.run(progress=False)

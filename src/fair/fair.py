@@ -761,7 +761,13 @@ class FAIR:
                 n_nan = np.isnan(self.forcing.loc[dict(specie=specie)]).sum()
                 if n_nan > 0:
                     _raise_if_nan(specie, "forcing")
-                if np.any(
+                # Solar and volcanic forcing are routinely scaled by hand before
+                # running, with forcing_scale still set from a calibration file, so
+                # warning about these would be a false alarm.
+                if self.properties[specie]["type"] not in [
+                    "solar",
+                    "volcanic",
+                ] and np.any(
                     self.species_configs["forcing_scale"].loc[dict(specie=specie)] != 1
                 ):
                     warnings.warn(
