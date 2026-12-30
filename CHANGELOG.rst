@@ -3,7 +3,7 @@ Changelog
 
 v2.4.0
 ------
-(`#179 <https://github.com/OMS-NetZero/FAIR/issues/179>`_) Added irrigation as a forcing category. More than one specie of type ``land use`` is now allowed, although only one can be in calculated mode. The default species now include ``Irrigation``, which is forcing-driven: provide its forcing before running (``fill_from_rcmip`` sets it to zero, as RCMIP has no irrigation forcing). The default ``Land use`` specie is renamed ``Land use albedo``; code that refers to it by name needs updating
+(`#209 <https://github.com/OMS-NetZero/FAIR/pull/209>`_) Added irrigation as a forcing category. More than one specie of type ``land use`` is now allowed, although only one can be in calculated mode. The default species now include ``Irrigation``, which is forcing-driven: provide its forcing before running (``fill_from_rcmip`` sets it to zero, as RCMIP has no irrigation forcing). The default ``Land use`` specie is renamed ``Land use albedo``; code that refers to it by name needs updating (`#179 <https://github.com/OMS-NetZero/FAIR/issues/179>`_)
 
 v2.3.0
 ------
