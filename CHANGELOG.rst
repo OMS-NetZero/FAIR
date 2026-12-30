@@ -3,7 +3,7 @@ Changelog
 
 v2.4.0
 ------
-Added a contributing guide (`#7 <https://github.com/OMS-NetZero/FAIR/issues/7>`_)
+(`#211 <https://github.com/OMS-NetZero/FAIR/pull/211>`_) Added a contributing guide (`#7 <https://github.com/OMS-NetZero/FAIR/issues/7>`_)
 
 v2.3.0
 ------
