@@ -3,7 +3,7 @@ Changelog
 
 v2.3.0
 ------
-Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills
+(`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills
 
 (`#198 <https://github.com/OMS-NetZero/FAIR/issues/198>`_) ``ocean_heat_content_change`` and ``toa_imbalance`` are now calculated from the heat stored in the energy balance model layers, so that energy is conserved. Previously they omitted forcing efficacy, the lag in the forcing and the stochastic terms. ``toa_imbalance`` is now the mean over the preceding timestep. Temperatures are unchanged. ``calculate_toa_imbalance_postrun`` is replaced by ``calculate_heat_uptake_postrun``
 
