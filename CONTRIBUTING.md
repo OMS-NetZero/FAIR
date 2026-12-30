@@ -5,9 +5,15 @@ new features are all welcome.
 
 ## Questions, bugs and ideas
 
-Open an [issue](https://github.com/OMS-NetZero/FAIR/issues/new/choose) using the
-template for a bug report, feature request or help request. For bugs and help
-requests, include:
+For questions and help using FaIR, start a
+[Q&A discussion](https://github.com/OMS-NetZero/FAIR/discussions/categories/q-a).
+Search the existing discussions and issues first.
+
+For bugs and feature requests, open an
+[issue](https://github.com/OMS-NetZero/FAIR/issues/new/choose) using the matching
+template.
+
+For questions and bugs, include:
 
 - the version of `fair` (`python -c "import fair; print(fair.__version__)"`) and of
   Python
