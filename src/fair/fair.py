@@ -262,6 +262,9 @@ class FAIR:
 
     def allocate(self):
         """Create ``xarray`` DataArrays of data input and output."""
+        # CO2 emissions calculated by the last call to run()
+        self._calculated_co2_emissions = None
+
         # check dimensions declared
         required_attributes_and_uncalled_method = {
             "_n_timepoints": "define_time()",
@@ -1044,6 +1047,22 @@ class FAIR:
             dtype=bool,
         )
 
+    def _warn_if_co2_emissions_ignored(self, total):
+        """Warn if run() is about to overwrite CO2 emissions set by the user."""
+        current = self.emissions[..., self._co2_indices].data
+        # NaN and zero are what an array looks like before anything is put in it
+        ignored = np.isfinite(current) & (current != 0) & ~np.isclose(current, total)
+        # values left over from a previous run were not set by the user
+        if self._calculated_co2_emissions is not None:
+            ignored &= ~np.isclose(current, self._calculated_co2_emissions)
+        if np.any(ignored):
+            specie = self.properties_df.index[self._co2_indices][0]
+            warnings.warn(
+                f"The emissions set for {specie} will be ignored: it is calculated "
+                "as the sum of the co2 ffi and co2 afolu emissions. Change those "
+                "instead."
+            )
+
     def run(self, progress=True, suppress_warnings=True):
         """Run the FaIR model.
 
@@ -1073,10 +1092,17 @@ class FAIR:
             + self._co2_afolu_indices.sum()
             == 3
         ):
-            self.emissions[..., self._co2_indices] = (
+            total = (
                 self.emissions[..., self._co2_ffi_indices].data
                 + self.emissions[..., self._co2_afolu_indices].data
             )
+            if (
+                self.properties_df.loc[self._co2_indices, "input_mode"].item()
+                == "calculated"
+            ):
+                self._warn_if_co2_emissions_ignored(total)
+                self._calculated_co2_emissions = total.copy()
+            self.emissions[..., self._co2_indices] = total
         self.cumulative_emissions[1:, ...] = (
             self.emissions.cumsum(dim="timepoints", skipna=False) * self.timestep
             + self.cumulative_emissions[0, ...]
