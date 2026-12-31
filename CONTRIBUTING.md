@@ -74,6 +74,16 @@ Before starting on a large change, please open an issue to discuss it.
 
 ## Making a change
 
+### First things first
+
+FaIR is designed to be minimal. Before you propose new features or changes, ask
+yourself whether this would be a benefit to the community as a whole, or a niche
+feature that would only be used by you. If the latter, consider whether it really
+needs to be part of the upstream code and if you can develop it on your own fork.
+
+Please do not suggest features that substantially increase runtime. On the other
+hand, code changes that reduce it will be greatly accepted!
+
 ### Tests
 
 Add a test for any new feature, and for any bug fix a test that fails without the
