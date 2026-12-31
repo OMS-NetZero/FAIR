@@ -1,6 +1,10 @@
 Changelog
 =========
 
+v2.4.0
+------
+``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
+
 v2.3.0
 ------
 (`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills

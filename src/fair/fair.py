@@ -101,6 +101,14 @@ class FAIR:
     from .io.fill_from import fill_from_csv, fill_from_pandas, fill_from_rcmip
     from .io.param_sets import override_defaults
 
+    @property
+    def airborne_fraction(self):
+        """Return airborne emissions as a fraction of cumulative emissions.
+
+        This is calculated when requested rather than stored, to save memory.
+        """
+        return self.airborne_emissions / self.cumulative_emissions
+
     # must be a less cumbsersome way to code this
     @property
     def ch4_method(self):
@@ -352,19 +360,6 @@ class FAIR:
             dims=("timebounds", "scenario", "config", "specie"),
         )
         self.cumulative_emissions = xr.DataArray(
-            np.ones(
-                (
-                    self._n_timebounds,
-                    self._n_scenarios,
-                    self._n_configs,
-                    self._n_species,
-                )
-            )
-            * np.nan,
-            coords=(self.timebounds, self.scenarios, self.configs, self.species),
-            dims=("timebounds", "scenario", "config", "specie"),
-        )
-        self.airborne_fraction = xr.DataArray(
             np.ones(
                 (
                     self._n_timebounds,
@@ -1615,15 +1610,7 @@ class FAIR:
             heat_content_change * earth_radius**2 * 4 * np.pi * seconds_per_year
         )
 
-        # 19. calculate airborne fraction - we have NaNs and zeros we know about, and we
-        # don't mind
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            airborne_fraction_array = (
-                airborne_emissions_array / cumulative_emissions_array
-            )
-
-        # 20. (Re)allocate to xarray
+        # 19. (Re)allocate to xarray
         self.temperature.data = cummins_state_array[..., 1:]
         self.concentration.data = concentration_array
         self.emissions.data = emissions_array
@@ -1631,7 +1618,6 @@ class FAIR:
         self.forcing_sum.data = forcing_sum_array
         self.cumulative_emissions.data = cumulative_emissions_array
         self.airborne_emissions.data = airborne_emissions_array
-        self.airborne_fraction.data = airborne_fraction_array
         self.gas_partitions.data = gas_partitions_array
         self.ocean_heat_content_change.data = ocean_heat_content_change_array
         self.toa_imbalance.data = toa_imbalance_array

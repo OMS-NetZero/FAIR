@@ -137,6 +137,15 @@ def test_ghg_routines():
         np.testing.assert_allclose(forcing_out[1, ...], results)
 
 
+def test_airborne_fraction():
+    ftest = minimal_fair_run(stochastic_run=False, timestep=1)
+    np.testing.assert_array_equal(
+        ftest.airborne_fraction,
+        ftest.airborne_emissions / ftest.cumulative_emissions,
+    )
+    assert ftest.airborne_fraction.dims == ftest.airborne_emissions.dims
+
+
 def test_ghg_forcing_offset():
     EXPECTED_RESULTS = {
         "no_offset": np.array([2.1849852, 0.55574659, 0.18577101]),
