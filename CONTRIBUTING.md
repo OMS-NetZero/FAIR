@@ -84,10 +84,12 @@ make test
 ```
 
 Some tests download the RCMIP datasets the first time they run, so you need an
-internet connection. Test coverage must stay at 90% or above.
+internet connection. Test coverage must be 100%: any new code you introduce must
+be covered by a test.
 
 The reproduction tests compare against saved results. If your change is meant to
-alter model results, say so in the pull request and explain why.
+alter model results, say so in the pull request and explain why, generating a new
+set of expected outputs.
 
 ### Code style
 
