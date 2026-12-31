@@ -146,6 +146,58 @@ def test_airborne_fraction():
     assert ftest.airborne_fraction.dims == ftest.airborne_emissions.dims
 
 
+def mixed_gas_box_run(input_mode, all_boxes=False):
+    """Run with a four-box CO2 and one-box CH4 and N2O."""
+    f = FAIR()
+    f.define_time(2000, 2010, 1)
+    f.define_scenarios(["a", "b"])
+    f.define_configs(["c", "d"])
+    species, properties = read_properties(species=["CO2", "CH4", "N2O"])
+    for specie in species:
+        properties[specie]["input_mode"] = input_mode
+    f.define_species(species, properties)
+    f.ch4_method = "leach2021"
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [8, 14, 100])
+    fill(f.climate_configs["ocean_heat_transfer"], [1.1, 1.6, 0.9])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    baseline = f.species_configs["baseline_concentration"]
+    if input_mode == "emissions":
+        fill(f.emissions, 10)
+    else:
+        f.concentration[:] = baseline.data[None, None, ...] * 1.5
+    initialise(f.concentration, baseline)
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+    if all_boxes:
+        f._gas_box_groups = lambda mask: [(np.flatnonzero(mask), 4)]
+    f.run(progress=False)
+    return f
+
+
+@pytest.mark.parametrize("input_mode", ["emissions", "concentration"])
+def test_one_box_path_matches_all_boxes(input_mode):
+    fast = mixed_gas_box_run(input_mode)
+    full = mixed_gas_box_run(input_mode, all_boxes=True)
+    mask = np.ones(3, dtype=bool)
+    assert [n_boxes for _, n_boxes in fast._gas_box_groups(mask)] == [1, 4]
+    for variable in ["emissions", "concentration", "gas_partitions", "temperature"]:
+        np.testing.assert_allclose(
+            getattr(fast, variable), getattr(full, variable), rtol=1e-12
+        )
+    assert np.all(np.isfinite(fast.temperature))
+
+
+def test_gas_box_groups_uses_all_boxes_if_extra_boxes_filled():
+    f = mixed_gas_box_run("emissions")
+    f.gas_partitions[..., 1] = 1
+    groups = f._gas_box_groups(np.ones(3, dtype=bool))
+    assert [n_boxes for _, n_boxes in groups] == [4]
+
+
 def test_ghg_forcing_offset():
     EXPECTED_RESULTS = {
         "no_offset": np.array([2.1849852, 0.55574659, 0.18577101]),

@@ -1039,6 +1039,21 @@ class FAIR:
             dtype=bool,
         )
 
+    def _gas_box_groups(self, specie_mask):
+        """Group greenhouse gases by the number of gas boxes they need.
+
+        A gas that only uses the first box can skip the others in the gas cycle,
+        which is much faster. Returns a list of (specie indices, number of boxes).
+        """
+        one_box = np.all(
+            self.species_configs["partition_fraction"].data[..., 1:] == 0, axis=(0, 2)
+        ) & np.all(self.gas_partitions.data[..., 1:] == 0, axis=(0, 1, 3))
+        groups = (
+            (np.flatnonzero(specie_mask & one_box), 1),
+            (np.flatnonzero(specie_mask & ~one_box), self._n_gasboxes),
+        )
+        return [(indices, n_boxes) for indices, n_boxes in groups if indices.size]
+
     def run(self, progress=True, suppress_warnings=True):
         """Run the FaIR model.
 
@@ -1213,6 +1228,9 @@ class FAIR:
 
         # Do we also need to check Leach2021 and ozone forcing?
 
+        forward_groups = self._gas_box_groups(self._ghg_forward_indices)
+        inverse_groups = self._gas_box_groups(self._ghg_inverse_indices)
+
         # it's all been leading up to this : FaIR MAIN LOOP
         for i_timepoint in tqdm(
             range(self._n_timepoints),
@@ -1261,109 +1279,88 @@ class FAIR:
                     )
 
                 # 3. greenhouse emissions to concentrations; include methane from IIRF
-                (
-                    concentration_array[
-                        i_timepoint + 1 : i_timepoint + 2,
-                        ...,
-                        self._ghg_forward_indices,
-                    ],
-                    gas_partitions_array[..., self._ghg_forward_indices, :],
-                    airborne_emissions_array[
-                        i_timepoint + 1 : i_timepoint + 2,
-                        ...,
-                        self._ghg_forward_indices,
-                    ],
-                ) = step_concentration(
-                    emissions_array[
-                        i_timepoint : i_timepoint + 1,
-                        ...,
-                        self._ghg_forward_indices,
-                        None,
-                    ],  # this timepoint
-                    gas_partitions_array[
-                        ..., self._ghg_forward_indices, :
-                    ],  # last timebound
-                    airborne_emissions_array[
-                        i_timepoint + 1 : i_timepoint + 2,
-                        ...,
-                        self._ghg_forward_indices,
-                        None,
-                    ],  # last timebound
-                    alpha_lifetime_array[
-                        i_timepoint : i_timepoint + 1,
-                        ...,
-                        self._ghg_forward_indices,
-                        None,
-                    ],
-                    baseline_concentration_array[
-                        None, None, ..., self._ghg_forward_indices
-                    ],
-                    baseline_emissions_array[
-                        None, None, ..., self._ghg_forward_indices, None
-                    ],
-                    concentration_per_emission_array[
-                        None, None, ..., self._ghg_forward_indices
-                    ],
-                    unperturbed_lifetime_array[
-                        None, None, ..., self._ghg_forward_indices, :
-                    ],
-                    #        oxidation_matrix,
-                    partition_fraction_array[
-                        None, None, ..., self._ghg_forward_indices, :
-                    ],
-                    self.timestep,
-                )
+                for indices, n_boxes in forward_groups:
+                    (
+                        concentration_array[
+                            i_timepoint + 1 : i_timepoint + 2,
+                            ...,
+                            indices,
+                        ],
+                        gas_partitions_array[..., indices, :n_boxes],
+                        airborne_emissions_array[
+                            i_timepoint + 1 : i_timepoint + 2,
+                            ...,
+                            indices,
+                        ],
+                    ) = step_concentration(
+                        emissions_array[
+                            i_timepoint : i_timepoint + 1,
+                            ...,
+                            indices,
+                            None,
+                        ],  # this timepoint
+                        gas_partitions_array[..., indices, :n_boxes],  # last timebound
+                        airborne_emissions_array[
+                            i_timepoint + 1 : i_timepoint + 2,
+                            ...,
+                            indices,
+                            None,
+                        ],  # last timebound
+                        alpha_lifetime_array[
+                            i_timepoint : i_timepoint + 1,
+                            ...,
+                            indices,
+                            None,
+                        ],
+                        baseline_concentration_array[None, None, ..., indices],
+                        baseline_emissions_array[None, None, ..., indices, None],
+                        concentration_per_emission_array[None, None, ..., indices],
+                        unperturbed_lifetime_array[None, None, ..., indices, :n_boxes],
+                        #        oxidation_matrix,
+                        partition_fraction_array[None, None, ..., indices, :n_boxes],
+                        self.timestep,
+                    )
 
                 # 4. greenhouse gas concentrations to emissions
-                (
-                    emissions_array[
-                        i_timepoint : i_timepoint + 1, ..., self._ghg_inverse_indices
-                    ],
-                    gas_partitions_array[..., self._ghg_inverse_indices, :],
-                    airborne_emissions_array[
-                        i_timepoint + 1 : i_timepoint + 2,
-                        ...,
-                        self._ghg_inverse_indices,
-                    ],
-                ) = unstep_concentration(
-                    concentration_array[
-                        i_timepoint + 1 : i_timepoint + 2,
-                        ...,
-                        self._ghg_inverse_indices,
-                    ],  # this timepoint
-                    gas_partitions_array[
-                        None, ..., self._ghg_inverse_indices, :
-                    ],  # last timebound
-                    airborne_emissions_array[
-                        i_timepoint : i_timepoint + 1,
-                        ...,
-                        self._ghg_inverse_indices,
-                        None,
-                    ],  # last timebound
-                    alpha_lifetime_array[
-                        i_timepoint : i_timepoint + 1,
-                        ...,
-                        self._ghg_inverse_indices,
-                        None,
-                    ],
-                    baseline_concentration_array[
-                        None, None, ..., self._ghg_inverse_indices
-                    ],
-                    baseline_emissions_array[
-                        None, None, ..., self._ghg_inverse_indices
-                    ],
-                    concentration_per_emission_array[
-                        None, None, ..., self._ghg_inverse_indices
-                    ],
-                    unperturbed_lifetime_array[
-                        None, None, ..., self._ghg_inverse_indices, :
-                    ],
-                    #        oxidation_matrix,
-                    partition_fraction_array[
-                        None, None, ..., self._ghg_inverse_indices, :
-                    ],
-                    self.timestep,
-                )
+                for indices, n_boxes in inverse_groups:
+                    (
+                        emissions_array[i_timepoint : i_timepoint + 1, ..., indices],
+                        gas_partitions_array[..., indices, :n_boxes],
+                        airborne_emissions_array[
+                            i_timepoint + 1 : i_timepoint + 2,
+                            ...,
+                            indices,
+                        ],
+                    ) = unstep_concentration(
+                        concentration_array[
+                            i_timepoint + 1 : i_timepoint + 2,
+                            ...,
+                            indices,
+                        ],  # this timepoint
+                        gas_partitions_array[
+                            None, ..., indices, :n_boxes
+                        ],  # last timebound
+                        airborne_emissions_array[
+                            i_timepoint : i_timepoint + 1,
+                            ...,
+                            indices,
+                            None,
+                        ],  # last timebound
+                        alpha_lifetime_array[
+                            i_timepoint : i_timepoint + 1,
+                            ...,
+                            indices,
+                            None,
+                        ],
+                        baseline_concentration_array[None, None, ..., indices],
+                        baseline_emissions_array[None, None, ..., indices],
+                        concentration_per_emission_array[None, None, ..., indices],
+                        unperturbed_lifetime_array[None, None, ..., indices, :n_boxes],
+                        #        oxidation_matrix,
+                        partition_fraction_array[None, None, ..., indices, :n_boxes],
+                        self.timestep,
+                    )
+
                 cumulative_emissions_array[
                     i_timepoint + 1, ..., self._ghg_inverse_indices
                 ] = (

@@ -3,6 +3,8 @@ Changelog
 
 v2.4.0
 ------
+Greenhouse gases that only use the first gas box now skip the others in the gas cycle, which makes large ensembles faster, with no change to results
+
 ``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
 
 v2.3.0
