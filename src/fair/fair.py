@@ -1103,8 +1103,7 @@ class FAIR:
         """
         check = self._ghg_forward_indices | self._ghg_inverse_indices
         check = check & np.any(
-            concentration_offset
-            != self.species_configs["baseline_concentration"].data,
+            concentration_offset != self.species_configs["baseline_concentration"].data,
             axis=0,
         )
         check = check & ~np.all(

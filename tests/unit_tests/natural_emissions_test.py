@@ -18,9 +18,7 @@ def run(budget=False, mode="emissions", ch4_method="leach2021", configs=None, **
     In a budget run, natural emissions default to those that hold C0 in a steady state.
     """
     # leach2021 forcing does not need CO2 to be present
-    f = FAIR(
-        ch4_method=ch4_method, ghg_method="leach2021", temperature_prescribed=True
-    )
+    f = FAIR(ch4_method=ch4_method, ghg_method="leach2021", temperature_prescribed=True)
     f.define_time(1750, 1750 + NYEARS, 1)
     f.define_scenarios(["test"])
     f.define_configs(["a"])
@@ -100,7 +98,9 @@ def test_other_ch4_sinks_add_to_oh_loss(ch4_method):
     np.testing.assert_allclose(
         with_sinks.alpha_lifetime.data[0, 0, 0, 0] * tau_oh, expected
     )
-    assert np.all(with_sinks.concentration[-1, ..., 0] < without.concentration[-1, ..., 0])
+    assert np.all(
+        with_sinks.concentration[-1, ..., 0] < without.concentration[-1, ..., 0]
+    )
 
 
 def test_natural_emissions_temperature_sensitivity():
