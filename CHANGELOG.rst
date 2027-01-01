@@ -3,7 +3,15 @@ Changelog
 
 v2.4.0
 ------
+A run can be restarted with its stochastic forcing state, by initialising ``FAIR.stochastic_forcing`` along with ``temperature``. Before, it was overwritten with the total forcing at the first timestep. If it is not initialised, results are unchanged
+
+New species config ``emissions_scaling`` (default 1), which multiplies the prescribed emissions and ``baseline_emissions`` of a species, for each ensemble member, without changing the emissions you provide. Use it where a calibration was made against a scaled inventory. Natural emissions are not scaled. ``FAIR.emissions`` keeps the values as provided, emissions diagnosed from concentrations are returned in the same units, and ``cumulative_emissions`` and ``airborne_emissions`` are of the scaled emissions
+
+Greenhouse gases can be budgeted from zero concentration with explicit natural emissions (``concentration_offset``, ``natural_emissions``), which can depend on temperature and on greenhouse gas concentrations. Methane can have soil, stratospheric and tropospheric chlorine sinks alongside OH (``ch4_soil_lifetime``, ``ch4_stratosphere_lifetime``, ``ch4_chlorine_lifetime``). All are off by default, with no change to results
+
 Greenhouse gases that only use the first gas box now skip the others in the gas cycle, which makes large ensembles faster, with no change to results
+
+The temperature dependence of the methane lifetime in the ``thornhill2021`` method is now exponential, ``exp(sensitivity * temperature)``, rather than ``1 + sensitivity * temperature``, which reached zero at high warming and gave NaN. Both have the same slope at zero warming, but results change
 
 ``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
 

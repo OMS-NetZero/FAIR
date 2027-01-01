@@ -83,9 +83,8 @@ def calculate_alpha_ch4(
             axis=SPECIES_AXIS,
             keepdims=True,
         )
-        + np.log(
-            np.fmax(1 + temperature * ch4_lifetime_temperature_sensitivity, log_floor)
-        )
+        # exponential in temperature, so positive at any warming
+        + temperature * ch4_lifetime_temperature_sensitivity
     )
 
     return np.exp(log_lifetime_scaling)
