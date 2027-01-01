@@ -493,7 +493,7 @@ this way.
 If you find unexpected NaNs in your outputs, it's likely that something wasn't
 initialised in the above steps. Take a look at the :doc:`examples` for workflows that
 should reproduce. If you can't figure it out and think it
-should work, `raise an issue <https://github.com/OMS-NetZero/FAIR/issues/new?assignees=&labels=&template=help.md>`_.
+should work, `ask in Discussions <https://github.com/OMS-NetZero/FAIR/discussions/categories/q-a>`_.
 
 
 Glossary

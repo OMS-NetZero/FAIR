@@ -5,11 +5,14 @@ import tempfile
 import warnings
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from fair import FAIR
 from fair.earth_params import earth_radius, seconds_per_year
+from fair.fair import DEFAULT_SPECIES_CONFIG_FILE
 from fair.forcing.ghg import meinshausen2020
+from fair.gas_cycle.ch4_lifetime import calculate_alpha_ch4
 from fair.interface import fill, initialise
 from fair.io import read_properties
 
@@ -82,6 +85,33 @@ def test_ch4_method():
     assert f.ch4_method == "leach2021"
 
 
+@pytest.mark.parametrize(
+    "exponential, temperature, expected",
+    [
+        (False, 2, 1 - 0.1 * 2),
+        (True, 2, np.exp(-0.1 * 2)),
+        (False, 20, 0.01),
+        (True, 20, np.exp(-0.1 * 20)),
+    ],
+)
+def test_ch4_lifetime_temperature_dependence(exponential, temperature, expected):
+    zeros = np.zeros((1, 1, 1, 1))
+    indices = np.array([False])
+    alpha = calculate_alpha_ch4(
+        zeros,
+        zeros,
+        np.full((1, 1, 1, 1), temperature),
+        zeros,
+        zeros,
+        zeros,
+        np.full((1, 1, 1, 1), -0.1),
+        indices,
+        indices,
+        exponential_temperature=exponential,
+    )
+    np.testing.assert_allclose(alpha, expected)
+
+
 def test_invalid_ch4_method():
     with pytest.raises(ValueError):
         f.ch4_method = "Quaas2022"
@@ -135,6 +165,67 @@ def test_ghg_routines():
         ftest.run(progress=False)
         forcing_out = ftest.forcing.squeeze()
         np.testing.assert_allclose(forcing_out[1, ...], results)
+
+
+def test_airborne_fraction():
+    ftest = minimal_fair_run(stochastic_run=False, timestep=1)
+    np.testing.assert_array_equal(
+        ftest.airborne_fraction,
+        ftest.airborne_emissions / ftest.cumulative_emissions,
+    )
+    assert ftest.airborne_fraction.dims == ftest.airborne_emissions.dims
+
+
+def mixed_gas_box_run(input_mode, all_boxes=False):
+    """Run with a four-box CO2 and one-box CH4 and N2O."""
+    f = FAIR()
+    f.define_time(2000, 2010, 1)
+    f.define_scenarios(["a", "b"])
+    f.define_configs(["c", "d"])
+    species, properties = read_properties(species=["CO2", "CH4", "N2O"])
+    for specie in species:
+        properties[specie]["input_mode"] = input_mode
+    f.define_species(species, properties)
+    f.ch4_method = "leach2021"
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [8, 14, 100])
+    fill(f.climate_configs["ocean_heat_transfer"], [1.1, 1.6, 0.9])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    baseline = f.species_configs["baseline_concentration"]
+    if input_mode == "emissions":
+        fill(f.emissions, 10)
+    else:
+        f.concentration[:] = baseline.data[None, None, ...] * 1.5
+    initialise(f.concentration, baseline)
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+    if all_boxes:
+        f._gas_box_groups = lambda mask: [(np.flatnonzero(mask), 4)]
+    f.run(progress=False)
+    return f
+
+
+@pytest.mark.parametrize("input_mode", ["emissions", "concentration"])
+def test_one_box_path_matches_all_boxes(input_mode):
+    fast = mixed_gas_box_run(input_mode)
+    full = mixed_gas_box_run(input_mode, all_boxes=True)
+    mask = np.ones(3, dtype=bool)
+    assert [n_boxes for _, n_boxes in fast._gas_box_groups(mask)] == [1, 4]
+    for variable in ["emissions", "concentration", "gas_partitions", "temperature"]:
+        np.testing.assert_allclose(
+            getattr(fast, variable), getattr(full, variable), rtol=1e-12
+        )
+    assert np.all(np.isfinite(fast.temperature))
+
+
+def test_gas_box_groups_uses_all_boxes_if_extra_boxes_filled():
+    f = mixed_gas_box_run("emissions")
+    f.gas_partitions[..., 1] = 1
+    groups = f._gas_box_groups(np.ones(3, dtype=bool))
+    assert [n_boxes for _, n_boxes in groups] == [4]
 
 
 def test_ghg_forcing_offset():
@@ -341,7 +432,7 @@ def test_co2_run_mode_incompatible_raise():
 
 def test_landuse_run_mode_incompatible_raise():
     fair_obj = FAIR()
-    species = ["Land use"]
+    species = ["Land use albedo"]
     species, properties = read_properties(species=species)
     fair_obj.define_species(species, properties)
     fair_obj.define_time(1750, 2020, 27)
@@ -600,3 +691,132 @@ def test_run_does_not_warn_on_solar_and_volcanic_forcing_scale():
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
         fair_obj.run(progress=False)
+
+
+def _land_use_fair(species, properties):
+    f = FAIR()
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    return f
+
+
+def test_multiple_land_use_species():
+    species, properties = read_properties(
+        species=["CO2 AFOLU", "Land use albedo", "Irrigation"]
+    )
+    f = _land_use_fair(species, properties)
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    fill(f.forcing, -0.05, specie="Irrigation")
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    f.run(progress=False)
+
+    coefficient = f.species_configs["land_use_cumulative_emissions_to_forcing"].sel(
+        config="default", specie="CO2 AFOLU"
+    )
+    np.testing.assert_allclose(
+        f.forcing.sel(specie="Land use albedo")[-1, 0, 0], 10 * coefficient
+    )
+    np.testing.assert_allclose(f.forcing.sel(specie="Irrigation")[1:], -0.05)
+    np.testing.assert_allclose(f.forcing_sum[-1], 10 * coefficient - 0.05)
+
+
+def test_multiple_calculated_land_use_raises():
+    species, properties = read_properties(species=["Land use albedo", "Irrigation"])
+    properties["Irrigation"]["input_mode"] = "calculated"
+    with pytest.raises(ValueError):
+        _land_use_fair(species, properties)
+
+
+def test_calculated_co2_emissions_warns():
+    species, properties = read_properties(species=["CO2 FFI", "CO2 AFOLU", "CO2"])
+    f = FAIR(ghg_method="myhre1998")
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    fill(f.emissions, 10, specie="CO2 FFI")
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    initialise(f.concentration, 278.3)
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+
+    # no warning on a first run, or when rerunning after changing the inputs
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        f.run(progress=False)
+        fill(f.emissions, 20, specie="CO2 FFI")
+        f.run(progress=False)
+
+    fill(f.emissions, 5, specie="CO2")
+    with pytest.warns(UserWarning, match="emissions set for CO2 will be ignored"):
+        f.run(progress=False)
+
+
+def test_optional_species_configs_read_from_file(tmp_path):
+    df = pd.read_csv(DEFAULT_SPECIES_CONFIG_FILE, index_col=0)
+    df.loc["CH4", "ch4_soil_lifetime"] = 150
+    path = tmp_path / "species_configs.csv"
+    df.to_csv(path)
+    species, properties = read_properties(species=["CH4", "N2O"])
+    f = FAIR()
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs(path)
+
+    lifetime = f.species_configs["ch4_soil_lifetime"].sel(config="default")
+    assert lifetime.sel(specie="CH4") == 150
+    # an empty cell keeps the default
+    assert lifetime.sel(specie="N2O") == np.inf
+
+
+def test_concentration_driven_co2_does_not_warn_on_emissions():
+    species, properties = read_properties(species=["CO2 FFI", "CO2 AFOLU", "CO2"])
+    properties["CO2"]["input_mode"] = "concentration"
+    f = FAIR(ghg_method="myhre1998")
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    fill(f.emissions, 10, specie="CO2 FFI")
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    # these are diagnosed from concentrations, so there is nothing to warn about
+    fill(f.emissions, 5, specie="CO2")
+    fill(f.concentration, 300, specie="CO2")
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        f.run(progress=False)

@@ -78,7 +78,7 @@ multiple_allowed = {
     "contrails": False,
     "lapsi": False,
     "h2o stratospheric": False,
-    "land use": False,
+    "land use": True,
     "volcanic": False,
     "solar": False,
     "unspecified": True,

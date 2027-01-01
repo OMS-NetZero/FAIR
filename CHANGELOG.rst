@@ -1,6 +1,26 @@
 Changelog
 =========
 
+v2.4.0
+------
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) A run can be restarted with its stochastic forcing state, by initialising ``FAIR.stochastic_forcing`` along with ``temperature``. Before, it was overwritten with the total forcing at the first timestep. If it is not initialised, results are unchanged
+
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) New species config ``emissions_scaling`` (default 1), which multiplies the prescribed emissions and ``baseline_emissions`` of a species, for each ensemble member, without changing the emissions you provide. Use it where a calibration was made against a scaled inventory. Natural emissions are not scaled. ``FAIR.emissions`` keeps the values as provided, emissions diagnosed from concentrations are returned in the same units, and ``cumulative_emissions`` and ``airborne_emissions`` are of the scaled emissions
+
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) Greenhouse gases can be budgeted from zero concentration with explicit natural emissions (``concentration_offset``, ``natural_emissions``), which can depend on temperature and on greenhouse gas concentrations. Methane can have soil, stratospheric and tropospheric chlorine sinks alongside OH (``ch4_soil_lifetime``, ``ch4_stratosphere_lifetime``, ``ch4_chlorine_lifetime``). All are off by default, with no change to results
+
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) Greenhouse gases that only use the first gas box now skip the others in the gas cycle, which makes large ensembles faster, with no change to results
+
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) New methane lifetime method ``thornhill2021-exp``, which is ``thornhill2021`` with an exponential temperature dependence, ``exp(sensitivity * temperature)``, rather than ``1 + sensitivity * temperature``, which reaches zero at high warming. Both have the same slope at zero warming. Results with ``thornhill2021`` are unchanged
+
+``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
+
+(`#209 <https://github.com/OMS-NetZero/FAIR/pull/209>`_) Added irrigation as a forcing category. More than one specie of type ``land use`` is now allowed, although only one can be in calculated mode. The default species now include ``Irrigation``, which is forcing-driven: provide its forcing before running (``fill_from_rcmip`` sets it to zero, as RCMIP has no irrigation forcing). The default ``Land use`` specie is renamed ``Land use albedo``; code that refers to it by name needs updating (`#179 <https://github.com/OMS-NetZero/FAIR/issues/179>`_)
+
+(`#210 <https://github.com/OMS-NetZero/FAIR/pull/210>`_) ``run`` now warns if emissions have been set for a calculated CO2 specie, as they are overwritten by the sum of the fossil and land use emissions
+
+(`#211 <https://github.com/OMS-NetZero/FAIR/pull/211>`_) Added a contributing guide (`#7 <https://github.com/OMS-NetZero/FAIR/issues/7>`_)
+
 v2.3.0
 ------
 (`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills

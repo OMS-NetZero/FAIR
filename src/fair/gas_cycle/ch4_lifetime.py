@@ -16,6 +16,7 @@ def calculate_alpha_ch4(
     emissions_indices,
     concentration_indices,
     floor=0.01,
+    exponential_temperature=False,
 ):
     """Calculate methane lifetime scaling factor.
 
@@ -44,6 +45,11 @@ def calculate_alpha_ch4(
         lowest value to use for logarithmic dependence in methane lifetime
         partial factor (negative values cause errors, and positive values
         close to zero may cause unrealistically short lifetimes)
+    exponential_temperature : bool
+        if True, the temperature factor is ``exp(sensitivity * temperature)``,
+        which is positive at any warming. If False, it is
+        ``1 + sensitivity * temperature``, limited below by ``floor``. Both have
+        the same slope at zero warming.
 
     Returns
     -------
@@ -51,6 +57,13 @@ def calculate_alpha_ch4(
         Scaling factor to baseline methane lifetime.
     """
     log_floor = np.log(floor)
+
+    if exponential_temperature:
+        log_temperature_scaling = temperature * ch4_lifetime_temperature_sensitivity
+    else:
+        log_temperature_scaling = np.log(
+            np.fmax(1 + temperature * ch4_lifetime_temperature_sensitivity, floor)
+        )
 
     log_lifetime_scaling = (
         np.sum(
@@ -83,9 +96,7 @@ def calculate_alpha_ch4(
             axis=SPECIES_AXIS,
             keepdims=True,
         )
-        + np.log(
-            np.fmax(1 + temperature * ch4_lifetime_temperature_sensitivity, log_floor)
-        )
+        + log_temperature_scaling
     )
 
     return np.exp(log_lifetime_scaling)

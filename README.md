@@ -18,15 +18,11 @@ forcing scenarios.
 
 ## Installation
 
-### From anaconda (recommended)
+### From anaconda
 
-**NEW!** from v2.1.4, `fair` is available on `conda-forge`:
+`fair` is available on `conda-forge`:
 
     conda install -c conda-forge fair
-
-Older versions of `fair` (1.6.2+, 2.1.0-4) can be installed from the `chrisroadmap` channel:
-
-    conda install -c chrisroadmap fair==X.Y.Z
 
 ### From the Python Package Index
 
@@ -56,6 +52,10 @@ balance model.
 
 If you want to try this out online, [go
 here](https://mybinder.org/v2/gh/OMS-NetZero/FAIR/master?filepath=examples/basic_run_example.ipynb).
+
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md).
 
 ## Important: A note about calibrating and constraining
 
