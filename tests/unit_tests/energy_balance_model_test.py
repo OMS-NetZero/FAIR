@@ -106,6 +106,34 @@ def test_ebm_run():
     np.testing.assert_allclose(EBM_CAMS_STOCHASTIC.temperature, temperature, atol=1e-6)
 
 
+def test_ebm_stochastic_timestep_invariance(monkeypatch):
+    # with the same sigma_eta and sigma_xi, the noise built up over twelve monthly
+    # timesteps should have the same covariance as the noise over one annual timestep
+    monkeypatch.setattr(
+        "scipy.stats.multivariate_normal.rvs", lambda size, mean, cov, random_state: cov
+    )
+
+    def noise(timestep):
+        ebm = EnergyBalanceModel(
+            ocean_heat_capacity=[2.632438882, 9.262194928, 52.92769715],
+            ocean_heat_transfer=[1.876253552, 5.15359085, 0.643546006],
+            deep_ocean_efficacy=1.285458434,
+            gamma_autocorrelation=2,
+            sigma_eta=0.5439493,
+            sigma_xi=0.7209256,
+            stochastic_run=True,
+            timestep=timestep,
+        )
+        return ebm.eb_matrix_d, ebm.stochastic_d
+
+    _, annual = noise(1)
+    eb_matrix_d, monthly = noise(1 / 12)
+    accumulated = np.zeros_like(monthly)
+    for _ in range(12):
+        accumulated = eb_matrix_d @ accumulated @ eb_matrix_d.T + monthly
+    np.testing.assert_allclose(accumulated, annual)
+
+
 def test_ebm_timestep_invariance():
     # the same forcing should give the same temperatures at the same times,
     # whatever the timestep

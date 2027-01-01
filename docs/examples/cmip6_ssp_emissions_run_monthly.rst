@@ -4,12 +4,10 @@ SSP emissions runs using CMIP6 calibrations: monthly timestep
 This is based on ``cmip6_ssp_emissions_run``. Refer to this example for
 the full steps; here I take a few shortcuts.
 
-The stochastic response appears to be too small using the calibrated
-4xCO2 values for sigma_eta and sigma_xi. No rescaling of these values is
-done in the energy balance code, though in the constrution of the energy
-balance model diving the sigmas by the square root of the timestep seems
-to approximately reproduce the right level of variability. I do this
-here.
+The calibrated 4xCO2 values for sigma_eta and sigma_xi are used as they
+are. From v2.3.0, the energy balance model scales the stochastic terms
+with the timestep, so the sigmas should not be divided by the square
+root of the timestep.
 
 .. code:: ipython3
 
@@ -108,7 +106,6 @@ Create a world running from 1750 to 2100, at monthly intervals
     
     seed = 1355763
     
-    # remember we rescale sigma
     for config in configs:
         model, run = config.split('_')
         condition = (df['model']==model) & (df['run']==run)
@@ -116,8 +113,8 @@ Create a world running from 1750 to 2100, at monthly intervals
         fill(f.climate_configs['ocean_heat_transfer'], df.loc[condition, 'kappa1':'kappa3'].values.squeeze(), config=config)
         fill(f.climate_configs['deep_ocean_efficacy'], df.loc[condition, 'epsilon'].values[0], config=config)
         fill(f.climate_configs['gamma_autocorrelation'], df.loc[condition, 'gamma'].values[0], config=config)
-        fill(f.climate_configs['sigma_eta'], df.loc[condition, 'sigma_eta'].values[0]/np.sqrt(f.timestep), config=config)
-        fill(f.climate_configs['sigma_xi'], df.loc[condition, 'sigma_xi'].values[0]/np.sqrt(f.timestep), config=config)
+        fill(f.climate_configs['sigma_eta'], df.loc[condition, 'sigma_eta'].values[0], config=config)
+        fill(f.climate_configs['sigma_xi'], df.loc[condition, 'sigma_xi'].values[0], config=config)
         fill(f.climate_configs['stochastic_run'], True, config=config)
         fill(f.climate_configs['use_seed'], True, config=config)
         fill(f.climate_configs['seed'], seed, config=config)
