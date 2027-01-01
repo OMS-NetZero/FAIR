@@ -32,7 +32,10 @@ from .gas_cycle.forward import step_concentration
 from .gas_cycle.inverse import unstep_concentration
 from .interface import fill
 from .structure.species import multiple_allowed, species_types, valid_input_modes
-from .structure.species_configs import SPECIES_CONFIGS_EXCL_GASBOX
+from .structure.species_configs import (
+    SPECIES_CONFIGS_EXCL_GASBOX,
+    SPECIES_CONFIGS_OPTIONAL,
+)
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 DEFAULT_SPECIES_CONFIG_FILE = os.path.join(
@@ -572,6 +575,51 @@ class FAIR:
                     ["config"],
                     np.ones((self._n_configs)) * np.nan,
                 ),
+                # natural sources and sinks. With the defaults, greenhouse gases
+                # are perturbations about baseline_concentration.
+                # concentration of an empty gas box; NaN means baseline_concentration
+                "concentration_offset": (
+                    ["config", "specie"],
+                    np.ones((self._n_configs, self._n_species)) * np.nan,
+                ),
+                "natural_emissions": (
+                    ["config", "specie"],
+                    np.zeros((self._n_configs, self._n_species)),
+                ),
+                # fractional change in natural_emissions per K
+                "natural_emissions_temperature_sensitivity": (
+                    ["config", "specie"],
+                    np.zeros((self._n_configs, self._n_species)),
+                ),
+                # fractional change in natural CH4 and N2O emissions per unit change in
+                # concentration of the driver gas given by the specie coordinate
+                "ch4_natural_emissions_sensitivity": (
+                    ["config", "specie"],
+                    np.zeros((self._n_configs, self._n_species)),
+                ),
+                "n2o_natural_emissions_sensitivity": (
+                    ["config", "specie"],
+                    np.zeros((self._n_configs, self._n_species)),
+                ),
+                # CH4 sinks besides OH, as lifetimes (yr)
+                "ch4_soil_lifetime": (
+                    ["config", "specie"],
+                    np.ones((self._n_configs, self._n_species)) * np.inf,
+                ),
+                "ch4_stratosphere_lifetime": (
+                    ["config", "specie"],
+                    np.ones((self._n_configs, self._n_species)) * np.inf,
+                ),
+                "ch4_chlorine_lifetime": (
+                    ["config", "specie"],
+                    np.ones((self._n_configs, self._n_species)) * np.inf,
+                ),
+                # multiplies the prescribed emissions and baseline_emissions, e.g. to
+                # correct a biased inventory. Natural emissions are not scaled
+                "emissions_scaling": (
+                    ["config", "specie"],
+                    np.ones((self._n_configs, self._n_species)),
+                ),
             },
             coords={
                 "config": self.configs,
@@ -597,6 +645,14 @@ class FAIR:
                     df.loc[specie, config],
                     specie=specie,
                 )
+            for config in SPECIES_CONFIGS_OPTIONAL:
+                # an empty cell keeps the default
+                if config in df.columns and not pd.isna(df.loc[specie, config]):
+                    fill(
+                        self.species_configs[config],
+                        df.loc[specie, config],
+                        specie=specie,
+                    )
             for gasbox in range(self._n_gasboxes):
                 fill(
                     self.species_configs["partition_fraction"],
@@ -1057,6 +1113,40 @@ class FAIR:
             dtype=bool,
         )
 
+    def _check_initial_burden(self, concentration_offset):
+        """Check the initial state of gases with their own concentration_offset.
+
+        Their gas boxes hold the burden above concentration_offset rather than above
+        baseline_concentration, so the initial state has to be set to match.
+        """
+        check = self._ghg_forward_indices | self._ghg_inverse_indices
+        check = check & np.any(
+            concentration_offset != self.species_configs["baseline_concentration"].data,
+            axis=0,
+        )
+        check = check & ~np.all(
+            np.isnan(self.species_configs["baseline_concentration"].data), axis=0
+        )
+        if not np.any(check):
+            return
+        concentration = self.concentration.data[0][..., check]
+        for name, burden in (
+            ("airborne_emissions", self.airborne_emissions.data[0][..., check]),
+            ("gas_partitions", self.gas_partitions.data.sum(axis=-1)[..., check]),
+        ):
+            implied = (
+                concentration_offset[..., check]
+                + burden
+                * self.species_configs["concentration_per_emission"].data[..., check]
+            )
+            if not np.allclose(implied, concentration, rtol=1e-4):
+                raise ValueError(
+                    f"The initial {name} does not match the initial concentration "
+                    "for a gas with concentration_offset set. Initialise it to "
+                    "(concentration - concentration_offset) / "
+                    "concentration_per_emission."
+                )
+
     def _gas_box_groups(self, specie_mask):
         """Group greenhouse gases by the number of gas boxes they need.
 
@@ -1110,13 +1200,24 @@ class FAIR:
                     )
                 self._make_ebms()
 
+        # The model sees the emissions multiplied by emissions_scaling. self.emissions
+        # keeps the values as prescribed
+        emissions_scaling_array = self.species_configs["emissions_scaling"].data
+        if np.any(
+            emissions_scaling_array[:, self._ghg_inverse_indices] == 0
+        ):  # diagnosed emissions are divided by it
+            raise ValueError(
+                "emissions_scaling must be non-zero for concentration-driven species"
+            )
+
         # part of pre-run: TODO move to a new method
-        if (
+        co2_is_sum = (
             self._co2_indices.sum()
             + self._co2_ffi_indices.sum()
             + self._co2_afolu_indices.sum()
             == 3
-        ):
+        )
+        if co2_is_sum:
             total = (
                 self.emissions[..., self._co2_ffi_indices].data
                 + self.emissions[..., self._co2_afolu_indices].data
@@ -1128,10 +1229,16 @@ class FAIR:
                 self._warn_if_co2_emissions_ignored(total)
                 self._calculated_co2_emissions = total.copy()
             self.emissions[..., self._co2_indices] = total
-        self.cumulative_emissions[1:, ...] = (
-            self.emissions.cumsum(dim="timepoints", skipna=False) * self.timestep
-            + self.cumulative_emissions[0, ...]
-        ).data
+        emissions_array = self.emissions.data * emissions_scaling_array[None, None, ...]
+        if co2_is_sum:
+            emissions_array[..., self._co2_indices] = (
+                emissions_array[..., self._co2_ffi_indices]
+                + emissions_array[..., self._co2_afolu_indices]
+            ) * emissions_scaling_array[None, None, :, self._co2_indices]
+        self.cumulative_emissions.data[1:, ...] = (
+            np.cumsum(emissions_array, axis=0) * self.timestep
+            + self.cumulative_emissions.data[0, ...]
+        )
 
         # create numpy arrays
         alpha_lifetime_array = self.alpha_lifetime.data
@@ -1139,7 +1246,9 @@ class FAIR:
         baseline_concentration_array = self.species_configs[
             "baseline_concentration"
         ].data
-        baseline_emissions_array = self.species_configs["baseline_emissions"].data
+        baseline_emissions_array = (
+            self.species_configs["baseline_emissions"].data * emissions_scaling_array
+        )
         br_atoms_array = self.species_configs["br_atoms"].data
         ch4_lifetime_chemical_sensitivity_array = self.species_configs[
             "ch4_lifetime_chemical_sensitivity"
@@ -1167,7 +1276,6 @@ class FAIR:
             * np.nan
         )
         cumulative_emissions_array = self.cumulative_emissions.data
-        emissions_array = self.emissions.data
         erfari_radiative_efficiency_array = self.species_configs[
             "erfari_radiative_efficiency"
         ].data
@@ -1219,6 +1327,41 @@ class FAIR:
             forcing_vector_d_array = self.ebms["forcing_vector_d"].data
             stochastic_d_array = self.ebms["stochastic_d"].data
 
+        # natural sources and sinks
+        concentration_offset_array = self.species_configs["concentration_offset"].data
+        concentration_offset_array = np.where(
+            np.isnan(concentration_offset_array),
+            baseline_concentration_array,
+            concentration_offset_array,
+        )
+        # the part of airborne_emissions that is present at baseline_concentration
+        with np.errstate(invalid="ignore", divide="ignore"):
+            baseline_burden_array = np.nan_to_num(
+                (baseline_concentration_array - concentration_offset_array)
+                / concentration_per_emission_array
+            )
+        self._check_initial_burden(concentration_offset_array)
+        natural_emissions_array = self.species_configs["natural_emissions"].data
+        natural_temperature_array = self.species_configs[
+            "natural_emissions_temperature_sensitivity"
+        ].data
+        natural_drivers = [
+            (indices, self.species_configs[f"{name}_natural_emissions_sensitivity"])
+            for name, indices in (
+                ("ch4", self._ch4_indices),
+                ("n2o", self._n2o_indices),
+            )
+        ]
+        natural_drivers = [
+            (indices, sensitivity.data)
+            for indices, sensitivity in natural_drivers
+            if np.any(indices) and np.any(sensitivity.data)
+        ]
+        other_sink_rate_array = sum(
+            1 / self.species_configs[f"ch4_{sink}_lifetime"].data
+            for sink in ("soil", "stratosphere", "chlorine")
+        )[..., self._ch4_indices]
+
         # forcing should be initialised so this should not be nan. We could check, or
         # allow silent fail as some species don't take forcings and would correctly be
         # nan.
@@ -1227,7 +1370,13 @@ class FAIR:
         )
 
         # this is the most important state vector
-        cummins_state_array[0, ..., 0] = forcing_sum_array[0, ...]
+        # restart: keep the stochastic forcing state if it has been initialised,
+        # otherwise it starts at the total forcing
+        cummins_state_array[0, ..., 0] = np.where(
+            np.isnan(self.stochastic_forcing.data[0, ...]),
+            forcing_sum_array[0, ...],
+            self.stochastic_forcing.data[0, ...],
+        )
         cummins_state_array[..., 1:] = self.temperature.data
 
         # non-linear forcing relationships need an offset. To save calculating
@@ -1280,13 +1429,39 @@ class FAIR:
             unit="timesteps",
         ):
             if self._routine_flags["ghg"]:
+                # 0. natural emissions, from the state at the start of the timestep
+                natural_scaling = (
+                    1
+                    + cummins_state_array[i_timepoint : i_timepoint + 1, ..., 1:2]
+                    * natural_temperature_array[None, None, ...]
+                )
+                natural_scaling = np.where(
+                    natural_temperature_array == 0, 1.0, natural_scaling
+                )
+                for indices, sensitivity in natural_drivers:
+                    natural_scaling[..., indices] = natural_scaling[
+                        ..., indices
+                    ] + np.nansum(
+                        (
+                            concentration_array[i_timepoint : i_timepoint + 1, ...]
+                            - baseline_concentration_array[None, None, ...]
+                        )
+                        * sensitivity[None, None, ...],
+                        axis=SPECIES_AXIS,
+                        keepdims=True,
+                    )
+                natural_now = natural_emissions_array[None, None, ...] * np.fmax(
+                    natural_scaling, 0
+                )
+
                 # 1. alpha scaling
                 alpha_lifetime_array[
                     i_timepoint : i_timepoint + 1, ..., self._ghg_indices
                 ] = calculate_alpha(  # this timepoint
                     airborne_emissions_array[
                         i_timepoint : i_timepoint + 1, ..., self._ghg_indices
-                    ],  # last timebound
+                    ]  # last timebound, relative to baseline_concentration
+                    - baseline_burden_array[None, None, ..., self._ghg_indices],
                     cumulative_emissions_array[
                         i_timepoint : i_timepoint + 1, ..., self._ghg_indices
                     ],  # last timebound
@@ -1319,6 +1494,20 @@ class FAIR:
                         floor=self._ch4_min,
                     )
 
+                # CH4 sinks that do not scale with OH, in parallel with it
+                if np.any(other_sink_rate_array):
+                    alpha_oh = alpha_lifetime_array[
+                        i_timepoint : i_timepoint + 1, ..., self._ch4_indices
+                    ]
+                    alpha_lifetime_array[
+                        i_timepoint : i_timepoint + 1, ..., self._ch4_indices
+                    ] = alpha_oh / (
+                        1
+                        + alpha_oh
+                        * unperturbed_lifetime_array[..., self._ch4_indices, 0]
+                        * other_sink_rate_array
+                    )
+
                 # 3. greenhouse emissions to concentrations; include methane from IIRF
                 for indices, n_boxes in forward_groups:
                     (
@@ -1339,7 +1528,8 @@ class FAIR:
                             ...,
                             indices,
                             None,
-                        ],  # this timepoint
+                        ]  # this timepoint
+                        + natural_now[..., indices, None],
                         gas_partitions_array[..., indices, :n_boxes],  # last timebound
                         airborne_emissions_array[
                             i_timepoint + 1 : i_timepoint + 2,
@@ -1353,7 +1543,7 @@ class FAIR:
                             indices,
                             None,
                         ],
-                        baseline_concentration_array[None, None, ..., indices],
+                        concentration_offset_array[None, None, ..., indices],
                         baseline_emissions_array[None, None, ..., indices, None],
                         concentration_per_emission_array[None, None, ..., indices],
                         unperturbed_lifetime_array[None, None, ..., indices, :n_boxes],
@@ -1393,7 +1583,7 @@ class FAIR:
                             indices,
                             None,
                         ],
-                        baseline_concentration_array[None, None, ..., indices],
+                        concentration_offset_array[None, None, ..., indices],
                         baseline_emissions_array[None, None, ..., indices],
                         concentration_per_emission_array[None, None, ..., indices],
                         unperturbed_lifetime_array[None, None, ..., indices, :n_boxes],
@@ -1401,6 +1591,11 @@ class FAIR:
                         partition_fraction_array[None, None, ..., indices, :n_boxes],
                         self.timestep,
                     )
+
+                # inversion gives all sources: keep the non-natural part
+                emissions_array[
+                    i_timepoint : i_timepoint + 1, ..., self._ghg_inverse_indices
+                ] -= natural_now[..., self._ghg_inverse_indices]
 
                 cumulative_emissions_array[
                     i_timepoint + 1, ..., self._ghg_inverse_indices
@@ -1651,7 +1846,13 @@ class FAIR:
         # 19. (Re)allocate to xarray
         self.temperature.data = cummins_state_array[..., 1:]
         self.concentration.data = concentration_array
-        self.emissions.data = emissions_array
+        # only emissions diagnosed from concentrations are new; return them in the
+        # same units as prescribed emissions
+        inverse = self._ghg_inverse_indices
+        self.emissions.data[..., inverse] = (
+            emissions_array[..., inverse]
+            / emissions_scaling_array[None, None, :, inverse]
+        )
         self.forcing.data = forcing_array
         self.forcing_sum.data = forcing_sum_array
         self.cumulative_emissions.data = cumulative_emissions_array
