@@ -7,6 +7,8 @@ Greenhouse gases that only use the first gas box now skip the others in the gas 
 
 ``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
 
+(`#209 <https://github.com/OMS-NetZero/FAIR/pull/209>`_) Added irrigation as a forcing category. More than one specie of type ``land use`` is now allowed, although only one can be in calculated mode. The default species now include ``Irrigation``, which is forcing-driven: provide its forcing before running (``fill_from_rcmip`` sets it to zero, as RCMIP has no irrigation forcing). The default ``Land use`` specie is renamed ``Land use albedo``; code that refers to it by name needs updating (`#179 <https://github.com/OMS-NetZero/FAIR/issues/179>`_)
+
 v2.3.0
 ------
 (`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Made ``override_defaults`` much faster for large ensembles, with no change to the values it fills

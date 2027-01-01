@@ -339,8 +339,8 @@ forcing
 
 .. code:: ipython3
 
-    pl.plot(f.timebounds, f.forcing.loc[dict(scenario='ssp119', specie='Land use')], label=f.configs);
-    pl.title('ssp119: land use forcing')
+    pl.plot(f.timebounds, f.forcing.loc[dict(scenario='ssp119', specie='Land use albedo')], label=f.configs);
+    pl.title('ssp119: land use albedo forcing')
     pl.xlabel('year')
     pl.ylabel('W/m2')
 

@@ -1,6 +1,7 @@
 """Methods for filling data from scenario files."""
 
 import copy
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -307,6 +308,8 @@ def fill_from_rcmip(self, nox_correction=False):
     species_to_rcmip["Contrails"] = "Contrails and Contrail-induced Cirrus"
     species_to_rcmip["Light absorbing particles on snow and ice"] = "BC on Snow"
     species_to_rcmip["Stratospheric water vapour"] = "CH4 Oxidation Stratospheric H2O"
+    species_to_rcmip["Land use albedo"] = "Albedo Change"
+    # name of this specie before v2.4.0, which may be in user-defined properties
     species_to_rcmip["Land use"] = "Albedo Change"
 
     species_to_rcmip_copy = copy.deepcopy(species_to_rcmip)
@@ -485,6 +488,15 @@ def fill_from_rcmip(self, nox_correction=False):
                     .interpolate(axis=1)
                     .values.squeeze()
                 )
+
+                # RCMIP has no irrigation forcing
+                if forc_in.shape[0] == 0 and specie == "Irrigation":
+                    warnings.warn(
+                        f"RCMIP has no irrigation forcing: setting {specie} to zero "
+                        f"for scenario={scenario}."
+                    )
+                    fill(self.forcing, 0, specie=specie, scenario=scenario)
+                    continue
 
                 # throw error if data missing
                 if forc_in.shape[0] == 0:

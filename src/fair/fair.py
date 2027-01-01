@@ -268,6 +268,18 @@ class FAIR:
                     f"must be unique."
                 )
 
+        # calculated land use forcing is a total derived from cumulative emissions,
+        # so more than one calculated specie of this type would double count it
+        n_calculated_land_use = sum(
+            (self.properties_df["type"] == "land use")
+            & (self.properties_df["input_mode"] == "calculated")
+        )
+        if n_calculated_land_use > 1:
+            raise ValueError(
+                f"{n_calculated_land_use} species of type land use are in calculated "
+                f"mode, but only one can be. Provide the others in forcing mode."
+            )
+
     def allocate(self):
         """Create ``xarray`` DataArrays of data input and output."""
         # check dimensions declared
@@ -993,8 +1005,11 @@ class FAIR:
         self._lapsi_indices = np.asarray(
             self.properties_df["type"] == "lapsi", dtype=bool
         )
+        # only the calculated specie: other land use species have prescribed forcing
         self._landuse_indices = np.asarray(
-            self.properties_df["type"] == "land use", dtype=bool
+            (self.properties_df["type"] == "land use")
+            & (self.properties_df["input_mode"] == "calculated"),
+            dtype=bool,
         )
         self._h2ostrat_indices = np.asarray(
             self.properties_df["type"] == "h2o stratospheric", dtype=bool

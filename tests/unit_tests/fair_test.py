@@ -402,7 +402,7 @@ def test_co2_run_mode_incompatible_raise():
 
 def test_landuse_run_mode_incompatible_raise():
     fair_obj = FAIR()
-    species = ["Land use"]
+    species = ["Land use albedo"]
     species, properties = read_properties(species=species)
     fair_obj.define_species(species, properties)
     fair_obj.define_time(1750, 2020, 27)
@@ -661,3 +661,48 @@ def test_run_does_not_warn_on_solar_and_volcanic_forcing_scale():
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
         fair_obj.run(progress=False)
+
+
+def _land_use_fair(species, properties):
+    f = FAIR()
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    return f
+
+
+def test_multiple_land_use_species():
+    species, properties = read_properties(
+        species=["CO2 AFOLU", "Land use albedo", "Irrigation"]
+    )
+    f = _land_use_fair(species, properties)
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    fill(f.forcing, -0.05, specie="Irrigation")
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    f.run(progress=False)
+
+    coefficient = f.species_configs["land_use_cumulative_emissions_to_forcing"].sel(
+        config="default", specie="CO2 AFOLU"
+    )
+    np.testing.assert_allclose(
+        f.forcing.sel(specie="Land use albedo")[-1, 0, 0], 10 * coefficient
+    )
+    np.testing.assert_allclose(f.forcing.sel(specie="Irrigation")[1:], -0.05)
+    np.testing.assert_allclose(f.forcing_sum[-1], 10 * coefficient - 0.05)
+
+
+def test_multiple_calculated_land_use_raises():
+    species, properties = read_properties(species=["Land use albedo", "Irrigation"])
+    properties["Irrigation"]["input_mode"] = "calculated"
+    with pytest.raises(ValueError):
+        _land_use_fair(species, properties)
