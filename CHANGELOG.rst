@@ -11,7 +11,7 @@ v2.4.0
 
 (`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) Greenhouse gases that only use the first gas box now skip the others in the gas cycle, which makes large ensembles faster, with no change to results
 
-(`#207 <https://github.com/OMS-NetZero/FAIR/pull/207>`_) The temperature dependence of the methane lifetime in the ``thornhill2021`` method is now exponential, ``exp(sensitivity * temperature)``, rather than ``1 + sensitivity * temperature``, which reached zero at high warming and gave NaN. Both have the same slope at zero warming, but results change
+(`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) New methane lifetime method ``thornhill2021-exp``, which is ``thornhill2021`` with an exponential temperature dependence, ``exp(sensitivity * temperature)``, rather than ``1 + sensitivity * temperature``, which reaches zero at high warming. Both have the same slope at zero warming. Results with ``thornhill2021`` are unchanged
 
 ``FAIR.airborne_fraction`` is now calculated when requested instead of being stored, which saves memory. Its values are unchanged, but it can no longer be assigned to
 

@@ -83,7 +83,9 @@ def test_lifetime_feedback_uses_burden_above_baseline():
     np.testing.assert_allclose(budget.concentration[..., 1], C0[1], rtol=1e-3)
 
 
-@pytest.mark.parametrize("ch4_method", ["leach2021", "thornhill2021"])
+@pytest.mark.parametrize(
+    "ch4_method", ["leach2021", "thornhill2021", "thornhill2021-exp"]
+)
 def test_other_ch4_sinks_add_to_oh_loss(ch4_method):
     sinks = {
         "ch4_soil_lifetime": ("CH4", 160),

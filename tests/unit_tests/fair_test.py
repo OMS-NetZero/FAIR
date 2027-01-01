@@ -10,6 +10,7 @@ import pytest
 from fair import FAIR
 from fair.earth_params import earth_radius, seconds_per_year
 from fair.forcing.ghg import meinshausen2020
+from fair.gas_cycle.ch4_lifetime import calculate_alpha_ch4
 from fair.interface import fill, initialise
 from fair.io import read_properties
 
@@ -80,6 +81,33 @@ def test_invalid_ghg_method():
 def test_ch4_method():
     f.ch4_method = "LEACH2021"
     assert f.ch4_method == "leach2021"
+
+
+@pytest.mark.parametrize(
+    "exponential, temperature, expected",
+    [
+        (False, 2, 1 - 0.1 * 2),
+        (True, 2, np.exp(-0.1 * 2)),
+        (False, 20, 0.01),
+        (True, 20, np.exp(-0.1 * 20)),
+    ],
+)
+def test_ch4_lifetime_temperature_dependence(exponential, temperature, expected):
+    zeros = np.zeros((1, 1, 1, 1))
+    indices = np.array([False])
+    alpha = calculate_alpha_ch4(
+        zeros,
+        zeros,
+        np.full((1, 1, 1, 1), temperature),
+        zeros,
+        zeros,
+        zeros,
+        np.full((1, 1, 1, 1), -0.1),
+        indices,
+        indices,
+        exponential_temperature=exponential,
+    )
+    np.testing.assert_allclose(alpha, expected)
 
 
 def test_invalid_ch4_method():

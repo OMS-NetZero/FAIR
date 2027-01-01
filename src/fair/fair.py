@@ -64,10 +64,12 @@ class FAIR:
         "meinshausen2020", "etminan2016", "myhre1998"}
     ch4_method : str
         method to use for calculating methane lifetime change. Valid options are
-        {"leach2021", "thornhill2021"}.
+        {"leach2021", "thornhill2021", "thornhill2021-exp"}.
+        "thornhill2021-exp" is "thornhill2021" with an exponential temperature
+        dependence of the lifetime, which stays positive at high warming.
     ch4_min : float
         limit for lower bound of partial methane lifetime factor. Only relevant
-        where ch4_method is "thornhill2021".
+        where ch4_method is "thornhill2021" or "thornhill2021-exp".
     temperature_prescribed : bool
         Run FaIR with temperatures prescribed.
 
@@ -120,12 +122,12 @@ class FAIR:
 
     @ch4_method.setter
     def ch4_method(self, value):
-        if value.lower() in ["thornhill2021", "leach2021"]:
+        if value.lower() in ["thornhill2021", "thornhill2021-exp", "leach2021"]:
             self._ch4_method = value.lower()
         else:
             raise ValueError(
-                f"ch4_method should be ``thornhill2021`` or ``leach2021``; you "
-                f"provided {value.lower()}."
+                f"ch4_method should be ``thornhill2021``, ``thornhill2021-exp`` or "
+                f"``leach2021``; you provided {value.lower()}."
             )
 
     @property
@@ -916,10 +918,10 @@ class FAIR:
                     )
                 )
             )
-            and self.ch4_method == "thornhill2021"
+            and self.ch4_method.startswith("thornhill2021")
         ):
             raise ValueError(
-                "For ch4_method = thornhill2021, EESC needs to be input as "
+                f"For ch4_method = {self.ch4_method}, EESC needs to be input as "
                 "concentrations, or to be calculated from emissions of "
                 "halogenated species which requires at least cfc-11 to be "
                 "provided in emissions or concentration driven mode."
@@ -1478,7 +1480,7 @@ class FAIR:
                 # 2. multi-species methane lifetime if desired; update GHG concentration
                 # for CH4
                 # needs previous timebound but this is no different to the generic
-                if self.ch4_method == "thornhill2021":
+                if self.ch4_method.startswith("thornhill2021"):
                     alpha_lifetime_array[
                         i_timepoint : i_timepoint + 1, ..., self._ch4_indices
                     ] = calculate_alpha_ch4(
@@ -1492,6 +1494,7 @@ class FAIR:
                         self._aerosol_chemistry_from_emissions_indices,
                         self._aerosol_chemistry_from_concentration_indices,
                         floor=self._ch4_min,
+                        exponential_temperature=self.ch4_method == "thornhill2021-exp",
                     )
 
                 # CH4 sinks that do not scale with OH, in parallel with it
