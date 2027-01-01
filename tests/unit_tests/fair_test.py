@@ -706,3 +706,37 @@ def test_multiple_calculated_land_use_raises():
     properties["Irrigation"]["input_mode"] = "calculated"
     with pytest.raises(ValueError):
         _land_use_fair(species, properties)
+
+
+def test_calculated_co2_emissions_warns():
+    species, properties = read_properties(species=["CO2 FFI", "CO2 AFOLU", "CO2"])
+    f = FAIR(ghg_method="myhre1998")
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    fill(f.emissions, 10, specie="CO2 FFI")
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    initialise(f.concentration, 278.3)
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+
+    # no warning on a first run, or when rerunning after changing the inputs
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        f.run(progress=False)
+        fill(f.emissions, 20, specie="CO2 FFI")
+        f.run(progress=False)
+
+    fill(f.emissions, 5, specie="CO2")
+    with pytest.warns(UserWarning, match="emissions set for CO2 will be ignored"):
+        f.run(progress=False)
