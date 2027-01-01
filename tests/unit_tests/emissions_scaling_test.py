@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from fair import FAIR
 from fair.interface import fill, initialise
@@ -102,3 +103,11 @@ def test_read_from_override_file(tmp_path):
     np.testing.assert_allclose(
         f.species_configs["emissions_scaling"].loc[dict(specie="CF4")], [0.8, 0.9]
     )
+
+
+def test_zero_scaling_of_concentration_driven_species_raises():
+    f = setup(mode="concentration")
+    fill(f.species_configs["emissions_scaling"], 0, specie="CF4")
+    fill(f.concentration, 100, specie="CF4")
+    with pytest.raises(ValueError, match="emissions_scaling must be non-zero"):
+        f.run(progress=False)

@@ -5,10 +5,12 @@ import tempfile
 import warnings
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from fair import FAIR
 from fair.earth_params import earth_radius, seconds_per_year
+from fair.fair import DEFAULT_SPECIES_CONFIG_FILE
 from fair.forcing.ghg import meinshausen2020
 from fair.gas_cycle.ch4_lifetime import calculate_alpha_ch4
 from fair.interface import fill, initialise
@@ -767,4 +769,54 @@ def test_calculated_co2_emissions_warns():
 
     fill(f.emissions, 5, specie="CO2")
     with pytest.warns(UserWarning, match="emissions set for CO2 will be ignored"):
+        f.run(progress=False)
+
+
+def test_optional_species_configs_read_from_file(tmp_path):
+    df = pd.read_csv(DEFAULT_SPECIES_CONFIG_FILE, index_col=0)
+    df.loc["CH4", "ch4_soil_lifetime"] = 150
+    path = tmp_path / "species_configs.csv"
+    df.to_csv(path)
+    species, properties = read_properties(species=["CH4", "N2O"])
+    f = FAIR()
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs(path)
+
+    lifetime = f.species_configs["ch4_soil_lifetime"].sel(config="default")
+    assert lifetime.sel(specie="CH4") == 150
+    # an empty cell keeps the default
+    assert lifetime.sel(specie="N2O") == np.inf
+
+
+def test_concentration_driven_co2_does_not_warn_on_emissions():
+    species, properties = read_properties(species=["CO2 FFI", "CO2 AFOLU", "CO2"])
+    properties["CO2"]["input_mode"] = "concentration"
+    f = FAIR(ghg_method="myhre1998")
+    f.define_time(1750, 1760, 1)
+    f.define_scenarios(["historical"])
+    f.define_configs(["default"])
+    f.define_species(species, properties)
+    f.allocate()
+    f.fill_species_configs()
+    fill(f.climate_configs["ocean_heat_capacity"], [2.9, 11.3, 73.2])
+    fill(f.climate_configs["ocean_heat_transfer"], [0.66, 2.6, 0.61])
+    fill(f.climate_configs["deep_ocean_efficacy"], 1.1)
+    fill(f.climate_configs["forcing_4co2"], 7.4)
+    fill(f.climate_configs["stochastic_run"], False)
+    fill(f.emissions, 10, specie="CO2 FFI")
+    fill(f.emissions, 1, specie="CO2 AFOLU")
+    # these are diagnosed from concentrations, so there is nothing to warn about
+    fill(f.emissions, 5, specie="CO2")
+    fill(f.concentration, 300, specie="CO2")
+    initialise(f.forcing, 0)
+    initialise(f.temperature, 0)
+    initialise(f.cumulative_emissions, 0)
+    initialise(f.airborne_emissions, 0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
         f.run(progress=False)
