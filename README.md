@@ -53,6 +53,10 @@ balance model.
 If you want to try this out online, [go
 here](https://mybinder.org/v2/gh/OMS-NetZero/FAIR/master?filepath=examples/basic_run_example.ipynb).
 
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md).
+
 ## Important: A note about calibrating and constraining
 
 FaIR is naive. It will run whatever climate scenario and climate
