@@ -3,6 +3,8 @@ Changelog
 
 v2.4.1
 ------
+(`#217 <https://github.com/OMS-NetZero/FAIR/pull/217>`_) The monthly CMIP6 SSP example no longer divides ``sigma_eta`` and ``sigma_xi`` by the square root of the timestep. Since v2.3.0 (`#200 <https://github.com/OMS-NetZero/FAIR/pull/200>`_) the energy balance model does this scaling itself, so from that version the example's internal variability was 3.5 times too large. If you copied this scaling into your own runs, remove it when using v2.3.0 or later
+
 (`#218 <https://github.com/OMS-NetZero/FAIR/pull/218>`_) Fixed ``run`` keeping the ``ghg_forcing_offset`` calculated by an earlier run of the same object, which gave wrong greenhouse gas forcing if the configs had changed in between. An offset that you provide is still kept
 
 v2.4.0
