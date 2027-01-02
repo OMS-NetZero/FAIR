@@ -1406,7 +1406,14 @@ class FAIR:
             # want to include natural emissions in CH4. In this case
             # baseline_concentration is zero, but the offset should be w.r.t initial
             # (usually pre-industrial) concentration.
-            if not hasattr(self, "ghg_forcing_offset"):
+            # An offset calculated by an earlier run is calculated again, as the
+            # configs may have changed since. One provided by the user is kept.
+            if not hasattr(self, "ghg_forcing_offset") or np.array_equal(
+                self.ghg_forcing_offset,
+                getattr(self, "_calculated_ghg_forcing_offset", None),
+                # it has NaNs for species which are not greenhouse gases
+                equal_nan=True,
+            ):
                 self.ghg_forcing_offset = meinshausen2020(
                     baseline_concentration_array[None, None, ...],
                     forcing_reference_concentration_array[None, None, ...],
@@ -1417,6 +1424,7 @@ class FAIR:
                     self._n2o_indices,
                     self._minor_ghg_indices,
                 )
+                self._calculated_ghg_forcing_offset = self.ghg_forcing_offset.copy()
 
         # Do we also need to check Leach2021 and ozone forcing?
 
