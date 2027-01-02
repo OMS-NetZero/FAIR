@@ -1,6 +1,10 @@
 Changelog
 =========
 
+v2.4.1
+------
+(`#218 <https://github.com/OMS-NetZero/FAIR/pull/218>`_) Fixed ``run`` keeping the ``ghg_forcing_offset`` calculated by an earlier run of the same object, which gave wrong greenhouse gas forcing if the configs had changed in between. An offset that you provide is still kept
+
 v2.4.0
 ------
 (`#215 <https://github.com/OMS-NetZero/FAIR/pull/215>`_) A run can be restarted with its stochastic forcing state, by initialising ``FAIR.stochastic_forcing`` along with ``temperature``. Before, it was overwritten with the total forcing at the first timestep. If it is not initialised, results are unchanged
