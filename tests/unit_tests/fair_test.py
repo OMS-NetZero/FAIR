@@ -266,6 +266,63 @@ def test_ghg_forcing_offset():
     np.testing.assert_allclose(forcing_out[1, ...], EXPECTED_RESULTS["offset"])
 
 
+def test_ghg_forcing_offset_second_run():
+    # a second run uses the configs as they are then, not as in the first run
+    ftest = minimal_fair_run()
+    ftest.run(progress=False)
+    ftest.species_configs["baseline_concentration"][0, :] = [284, 731, 270]
+    ftest.run(progress=False)
+
+    expected = minimal_fair_run()
+    expected.species_configs["baseline_concentration"][0, :] = [284, 731, 270]
+    expected.run(progress=False)
+    np.testing.assert_allclose(ftest.forcing, expected.forcing)
+
+    # an offset provided between runs is kept
+    offset = 2 * expected.ghg_forcing_offset
+    ftest.ghg_forcing_offset = offset.copy()
+    ftest.run(progress=False)
+    np.testing.assert_array_equal(ftest.ghg_forcing_offset, offset)
+
+    # and so is one changed in place
+    expected.ghg_forcing_offset *= 2
+    expected.run(progress=False)
+    np.testing.assert_array_equal(expected.ghg_forcing_offset, offset)
+
+
+def test_ghg_forcing_offset_second_run_with_non_ghgs():
+    # the offset is NaN for species which are not greenhouse gases
+    species, properties = read_properties()
+    ftest = FAIR()
+    ftest.define_time(1750, 1752, 1)
+    ftest.define_scenarios(["test"])
+    ftest.define_configs(["test"])
+    ftest.define_species(species, properties)
+    ftest.allocate()
+    ftest.fill_species_configs()
+    ftest.climate_configs["ocean_heat_capacity"][0, :] = [2.9, 11, 73]
+    ftest.climate_configs["ocean_heat_transfer"][0, :] = [0.66, 2.6, 0.61]
+    ftest.climate_configs["deep_ocean_efficacy"][0] = 1.13
+    ftest.climate_configs["gamma_autocorrelation"][0] = 3.5
+    ftest.climate_configs["sigma_xi"][0] = 0.1
+    ftest.climate_configs["sigma_eta"][0] = 0.5
+    ftest.climate_configs["forcing_4co2"][0] = 7.4
+    ftest.climate_configs["stochastic_run"][0] = False
+    ftest.emissions[:] = 0
+    ftest.forcing[:] = 0
+    ftest.temperature[0] = 0
+    ftest.concentration[0] = ftest.species_configs["baseline_concentration"].values
+    ftest.cumulative_emissions[0] = 0
+    ftest.airborne_emissions[0] = 0
+    ftest.run(progress=False, suppress_warnings=True)
+
+    co2 = species.index("CO2")
+    before = ftest.ghg_forcing_offset[..., co2].copy()
+    ftest.species_configs["baseline_concentration"][0, co2] += 10
+    ftest.run(progress=False, suppress_warnings=True)
+    assert np.all(ftest.ghg_forcing_offset[..., co2] > before)
+
+
 def test_calculate_iirf0():
     EXPECTED_RESULTS = np.array([52.35538747, 8.2499551, 65.44969575])
     ftest = minimal_fair_run()
